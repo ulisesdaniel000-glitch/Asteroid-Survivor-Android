@@ -65,6 +65,11 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 
+	if not _expect(not bool(SettingsManager.get_setting("explosion_effects")), "Low profile must disable animated explosions."):
+		_restore_settings(original_profile, original_settings)
+		quit(1)
+		return
+
 	SettingsManager.set_setting("background_stars", 999)
 	if not _expect(int(SettingsManager.get_setting("background_stars")) == 180, "Star count must clamp to 180."):
 		_restore_settings(original_profile, original_settings)
