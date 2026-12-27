@@ -57,6 +57,7 @@ func _run_smoke_test() -> void:
 	game_root._reset_game()
 
 	var original_best_score: int = game_root.best_score
+	game_root.best_score = 0
 	game_root.score = 123
 	game_root._record_best_score(false)
 	if not _expect(game_root.best_score == 123, "New best score must be recorded in memory."):
