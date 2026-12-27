@@ -3,17 +3,26 @@ extends Node
 ## Regression tests for the asteroid-led gameplay foundation and settings.
 
 func _ready() -> void:
+	var watchdog := get_tree().create_timer(60.0)
+	watchdog.timeout.connect(_on_watchdog_timeout)
 	call_deferred("_run_smoke_test")
 
+func _on_watchdog_timeout() -> void:
+	push_error("SMOKE TEST TIMEOUT: test did not finish within 60 seconds.")
+	get_tree().quit(1)
+
 func _run_smoke_test() -> void:
+	print("SMOKE: loading main scene")
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if not _expect(packed_scene != null, "Main scene must load."):
 		get_tree().quit(1)
 		return
 
 	var game_root := packed_scene.instantiate()
+	game_root.process_mode = Node.PROCESS_MODE_DISABLED
 	get_tree().root.add_child(game_root)
 	await get_tree().process_frame
+	print("SMOKE: main scene ready")
 
 	if not _expect(not game_root.game_started, "Game must open on the title screen."):
 		get_tree().quit(1)
@@ -42,6 +51,7 @@ func _run_smoke_test() -> void:
 		get_tree().quit(1)
 		return
 
+	print("SMOKE: title and input checks passed")
 	var original_position: Vector2 = game_root.player_position
 	game_root.joystick_direction = Vector2.RIGHT
 	game_root._update_player_movement(0.5)
@@ -99,6 +109,7 @@ func _run_smoke_test() -> void:
 		return
 	game_root.best_score = original_best_score
 
+	print("SMOKE: movement, absorption and damage checks passed")
 	var original_profile: String = SettingsManager.current_profile
 	var original_settings: Dictionary = SettingsManager.settings.duplicate(true)
 	SettingsManager.set_profile("Low")
@@ -139,6 +150,7 @@ func _run_smoke_test() -> void:
 		return
 
 	_restore_settings(original_profile, original_settings)
+	print("SMOKE: settings checks passed")
 	game_root.queue_free()
 	await get_tree().process_frame
 	print("ASTEROID_SURVIVOR_SMOKE_TEST: PASS")
