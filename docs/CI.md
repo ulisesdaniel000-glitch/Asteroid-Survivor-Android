@@ -8,16 +8,18 @@ The `Godot 4.3 validation` workflow performs two checks on pushes and pull reque
 2. Run `res://scenes/ci_smoke_test.tscn` as a normal project scene so the configured autoloads are initialized.
 
 The smoke scene verifies:
-- The main scene loads and opens on the title screen.
-- Touch input starts the game.
-- Escape opens and closes the graphics menu.
-- The SettingsManager autoload is available.
-- The original SVG textures import at their expected dimensions.
-- Nearest-neighbor filtering is active.
-- Asteroid spawning assigns a texture.
-- Explosion effects are created and expire.
-- Best-score state survives a gameplay reset.
-- Low and Custom profile behavior, plus invalid-setting clamps.
+- The main scene loads on the title screen.
+- A dedicated `CanvasLayer` contains the full-screen HUD `Control`.
+- The settings menu is layered above the HUD.
+- Moving the world `Camera2D` does not change the HUD's screen-space position.
+- Touch input starts an expedition.
+- Releasing the joystick finger does not release an independently held brake finger.
+- Movement accelerates the asteroid and respects its speed cap.
+- Smaller fragments are absorbed and increase mass/radius.
+- Larger fragments cause damage and start a cooldown.
+- Reset restores the initial expedition state.
+- Best-growth state survives a gameplay reset.
+- Low and Custom graphics profiles behave as expected and invalid settings are clamped.
 
 Run the same checks locally from the repository root:
 
