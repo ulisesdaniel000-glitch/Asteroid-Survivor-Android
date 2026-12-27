@@ -7,6 +7,16 @@ const WORLD_SIZE := Vector2(1280.0, 720.0)
 const PLAYER_SPEED := 430.0
 const SHOT_INTERVAL := 0.34
 const PLAYER_HIT_INVULNERABILITY := 1.0
+const EXPLOSION_DURATION := 0.36
+const MAX_ACTIVE_EXPLOSIONS := 12
+const PLAYER_TEXTURE: Texture2D = preload("res://assets/sprites/player_ship.svg")
+const ASTEROID_TEXTURES: Array[Texture2D] = [
+	preload("res://assets/sprites/asteroid_01.svg"),
+	preload("res://assets/sprites/asteroid_02.svg"),
+	preload("res://assets/sprites/asteroid_03.svg")
+]
+const PROJECTILE_TEXTURE: Texture2D = preload("res://assets/sprites/projectile_blue.svg")
+const EXPLOSION_TEXTURE: Texture2D = preload("res://assets/sprites/explosion_strip.svg")
 const ASTEROID_MIN_SPEED := 75.0
 const ASTEROID_MAX_SPEED := 155.0
 
@@ -14,6 +24,7 @@ var player_position := Vector2(640.0, 570.0)
 var target_position := Vector2(640.0, 570.0)
 var asteroids: Array[Dictionary] = []
 var shots: Array[Dictionary] = []
+var explosions: Array[Dictionary] = []
 var stars: Array[Vector3] = []
 var score := 0
 var lives := 3
@@ -26,6 +37,7 @@ var touch_active := false
 var settings_menu_open := false
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	get_node("SettingsMenu").menu_visibility_changed.connect(_on_settings_menu_visibility_changed)
 	SettingsManager.settings_changed.connect(_on_graphics_settings_changed)
@@ -37,6 +49,7 @@ func _reset_game() -> void:
 	target_position = player_position
 	asteroids.clear()
 	shots.clear()
+	explosions.clear()
 	score = 0
 	lives = 3
 	elapsed = 0.0
@@ -83,6 +96,7 @@ func _process(delta: float) -> void:
 
 	_update_shots(delta)
 	_update_asteroids(delta)
+	_update_explosions(delta)
 	_update_stars(delta)
 	queue_redraw()
 
@@ -102,6 +116,7 @@ func _spawn_asteroid() -> void:
 		"position": Vector2(randf_range(45.0, WORLD_SIZE.x - 45.0), -radius - 8.0),
 		"velocity": Vector2(randf_range(-48.0, 48.0), speed),
 		"radius": radius,
+		"texture": ASTEROID_TEXTURES[randi_range(0, ASTEROID_TEXTURES.size() - 1)],
 		"shape": asteroid_shape,
 		"outline": asteroid_outline,
 		"rotation": randf_range(0.0, TAU),
@@ -120,6 +135,7 @@ func _update_shots(delta: float) -> void:
 				var rock: Dictionary = asteroids[j]
 				if shot.position.distance_to(rock.position) < rock.radius + 5.0:
 					score += int(100.0 + rock.radius)
+					_spawn_explosion(rock.position)
 					asteroids.remove_at(j)
 					destroyed = true
 					break
@@ -127,6 +143,20 @@ func _update_shots(delta: float) -> void:
 			shots.remove_at(i)
 		else:
 			shots[i] = shot
+
+func _spawn_explosion(position: Vector2) -> void:
+	if explosions.size() >= MAX_ACTIVE_EXPLOSIONS:
+		explosions.pop_front()
+	explosions.append({"position": position, "age": 0.0})
+
+func _update_explosions(delta: float) -> void:
+	for i in range(explosions.size() - 1, -1, -1):
+		var effect: Dictionary = explosions[i]
+		effect.age += delta
+		if effect.age >= EXPLOSION_DURATION:
+			explosions.remove_at(i)
+		else:
+			explosions[i] = effect
 
 func _update_asteroids(delta: float) -> void:
 	for i in range(asteroids.size() - 1, -1, -1):
@@ -137,6 +167,7 @@ func _update_asteroids(delta: float) -> void:
 			asteroids.remove_at(i)
 			continue
 		if invulnerability_timer <= 0.0 and rock.position.distance_to(player_position) < rock.radius + 20.0:
+			_spawn_explosion(rock.position)
 			asteroids.remove_at(i)
 			lives -= 1
 			invulnerability_timer = PLAYER_HIT_INVULNERABILITY
@@ -159,6 +190,7 @@ func _update_stars(delta: float) -> void:
 func _draw() -> void:
 	_draw_background()
 	_draw_asteroids()
+	_draw_explosions()
 	_draw_shots()
 	if not game_over:
 		_draw_player()
@@ -179,14 +211,6 @@ func _draw_player() -> void:
 	# Brief blinking feedback while the ship is protected after a hit.
 	if invulnerability_timer > 0.0 and fposmod(elapsed * 12.0, 2.0) < 1.0:
 		return
-	var ship := PackedVector2Array([
-		player_position + Vector2(0, -27),
-		player_position + Vector2(21, 20),
-		player_position + Vector2(0, 12),
-		player_position + Vector2(-21, 20)
-	])
-	draw_colored_polygon(ship, Color(0.28, 0.82, 1.0))
-	draw_polyline(PackedVector2Array([ship[0], ship[1], ship[2], ship[3], ship[0]]), Color(0.82, 0.96, 1.0), 2.0, true)
 	# Animate the engine flame from game time so redraws stay deterministic.
 	var flame_length := 39.0 + 4.0 * sin(elapsed * 18.0)
 	draw_colored_polygon(PackedVector2Array([
@@ -194,19 +218,27 @@ func _draw_player() -> void:
 		player_position + Vector2(0, flame_length),
 		player_position + Vector2(7, 19)
 	]), Color(1.0, 0.48, 0.16, 0.8))
+	draw_texture_rect(PLAYER_TEXTURE, Rect2(player_position - Vector2(32, 32), Vector2(64, 64)), false)
 
 func _draw_asteroids() -> void:
 	for rock in asteroids:
 		draw_set_transform(rock.position, rock.rotation, Vector2.ONE)
-		draw_colored_polygon(rock.shape, Color(0.20, 0.25, 0.38))
+		var radius: float = rock.radius
+		draw_texture_rect(rock.texture, Rect2(Vector2(-radius, -radius), Vector2(radius * 2.0, radius * 2.0)), false)
 		if SettingsManager.get_setting("detailed_asteroids", true):
-			draw_polyline(rock.outline, Color(0.58, 0.69, 0.88), 2.0, true)
+			draw_polyline(rock.outline, Color(0.72, 0.83, 0.95, 0.65), 1.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _draw_explosions() -> void:
+	for effect in explosions:
+		var frame := clampi(int(floor(effect.age / EXPLOSION_DURATION * 4.0)), 0, 3)
+		var destination := Rect2(effect.position - Vector2(16, 16), Vector2(32, 32))
+		var source := Rect2(Vector2(frame * 32, 0), Vector2(32, 32))
+		draw_texture_rect_region(EXPLOSION_TEXTURE, destination, source)
 
 func _draw_shots() -> void:
 	for shot in shots:
-		draw_line(shot.position + Vector2(0, 10), shot.position + Vector2(0, -10), Color(0.25, 0.85, 1.0, 0.25), 7.0, true)
-		draw_line(shot.position + Vector2(0, 7), shot.position + Vector2(0, -8), Color(0.78, 0.97, 1.0), 3.0, true)
+		draw_texture_rect(PROJECTILE_TEXTURE, Rect2(shot.position - Vector2(6, 12), Vector2(12, 24)), false)
 
 func _draw_hud() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(38, 52), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.72, 0.86, 1.0))
