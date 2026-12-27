@@ -460,7 +460,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			brake_active = false
 	elif event is InputEventMouseMotion and game_started and not game_over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		if joystick_active:
-			var drag := event.position - joystick_start_screen
+			var drag: Vector2 = event.position - joystick_start_screen
 			joystick_direction = drag.limit_length(62.0) / 62.0
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
