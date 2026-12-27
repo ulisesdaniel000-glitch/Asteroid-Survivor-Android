@@ -27,6 +27,7 @@ var settings_menu_open := false
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_resized)
+	get_node("SettingsMenu").menu_visibility_changed.connect(_on_settings_menu_visibility_changed)
 	SettingsManager.settings_changed.connect(_on_graphics_settings_changed)
 	_sync_graphics_settings()
 	_reset_game()
