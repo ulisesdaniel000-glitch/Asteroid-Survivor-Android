@@ -1,19 +1,19 @@
-extends SceneTree
+extends Node
 
 ## Headless smoke test for project loading, scene wiring and settings safety.
 
-func _initialize() -> void:
+func _ready() -> void:
 	call_deferred("_run_smoke_test")
 
 func _run_smoke_test() -> void:
 	var packed_scene := load("res://scenes/main.tscn") as PackedScene
 	if not _expect(packed_scene != null, "Main scene must load."):
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	var game_root := packed_scene.instantiate()
-	get_root().add_child(game_root)
-	await process_frame
+	get_tree().root.add_child(game_root)
+	await get_tree().process_frame
 
 	if not _expect(not game_root.game_started, "Game must open on the title screen."):
 		quit(1)
@@ -137,7 +137,7 @@ func _run_smoke_test() -> void:
 	game_root.queue_free()
 	await process_frame
 	print("ASTEROID_SURVIVOR_SMOKE_TEST: PASS")
-	quit(0)
+	get_tree().quit(0)
 
 func _restore_settings(profile: String, values: Dictionary) -> void:
 	SettingsManager.current_profile = profile
