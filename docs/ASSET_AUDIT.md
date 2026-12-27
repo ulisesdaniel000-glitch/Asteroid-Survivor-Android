@@ -53,6 +53,7 @@ This document tracks external asset candidates. A listing is not an approval to 
 | Pack | Listing/license evidence | Archive inspection | Godot import test | Android performance test | Status |
 |---|---|---|---|---|---|
 | Pixel Space Shooter | CC0 claim on creator listing | Pending | Pending | Pending | Conditional |
+| Pixel Shmup | CC0 confirmed on creator listing | Pending | Pending | Pending | Conditional |
 | Kenney Sci-fi Sounds | CC0 confirmed on official page | Pending | Pending | Pending | Pending |
 
 No external asset files have been added to the project as part of this audit.
