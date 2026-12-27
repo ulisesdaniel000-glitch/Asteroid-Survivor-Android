@@ -6,10 +6,12 @@ Premium-style 2D arcade survival game built with **Godot 4.3**, targeting Androi
 
 The repository contains a playable 2D arcade foundation with a first original sprite set:
 - Landscape 1280×720 game canvas.
+- Title screen with tap/click/keyboard start controls.
 - Mobile touch-and-drag movement.
 - Automatic blaster fire.
 - Asteroid spawning, collision, score and three hull points.
-- Restart after game over.
+- Restart after game over by tapping, clicking or pressing Enter/Space.
+- Escape key opens/closes graphics settings.
 - Locally persisted best score, displayed in the HUD and game-over screen.
 - Original pixel-art player ship, three asteroid variants and blue projectile.
 - Four-frame pixel-art explosion animation for asteroid destruction and player hits.
