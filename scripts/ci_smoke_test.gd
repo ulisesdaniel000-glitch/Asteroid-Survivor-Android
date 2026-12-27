@@ -115,6 +115,17 @@ func _run_smoke_test() -> void:
 		get_tree().quit(1)
 		return
 
+	var low_profile_stars := int(SettingsManager.get_setting("background_stars"))
+	SettingsManager.set_custom_profile()
+	if not _expect(SettingsManager.current_profile == "Custom", "Custom profile must be selectable."):
+		_restore_settings(original_profile, original_settings)
+		get_tree().quit(1)
+		return
+	if not _expect(int(SettingsManager.get_setting("background_stars")) == low_profile_stars, "Selecting Custom must preserve the current graphics values."):
+		_restore_settings(original_profile, original_settings)
+		get_tree().quit(1)
+		return
+
 	SettingsManager.set_setting("background_stars", 999)
 	if not _expect(int(SettingsManager.get_setting("background_stars")) == 180, "Star count must clamp to 180."):
 		_restore_settings(original_profile, original_settings)
