@@ -48,9 +48,15 @@ A GitHub Actions workflow runs a Godot 4.3 headless import and smoke test on pus
 
 This confirms headless project validation, **not** an Android APK export or a real-device performance test. Android device performance still requires a real Moto G71 test.
 
-## Android target
+## Android export
 
-The project is configured for the Compatibility renderer. Android export templates, SDK/JDK setup, package identity, signing and ARM64 export preset still need to be configured and verified.
+An Android ARM64 export preset is included in `export_presets.cfg`:
+- Preset: `Android ARM64`.
+- ABI: `arm64-v8a` only, matching the Moto G71 target.
+- Package ID: provisional internal-test ID `com.ulisesdaniel.asteroidsurvivor`; change it before publishing if a different permanent identity is desired.
+- Debug signing only. The CI container supplies a disposable debug keystore; no release keystore or signing secret is stored in the repository.
+
+The `Android ARM64 debug export` GitHub Actions workflow uses the Godot 4.3 CI image, its matching Android export templates, Android SDK and JDK 17. It exports and validates an APK, then uploads it as a workflow artifact. A successful headless smoke test is not an APK build: the Android workflow must independently finish successfully before the APK is considered compiled. Release signing and store publication remain separate tasks.
 
 ## Performance approach
 
