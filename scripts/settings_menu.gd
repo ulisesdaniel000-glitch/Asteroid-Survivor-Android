@@ -103,7 +103,7 @@ func _build_menu() -> void:
 	layout.add_child(stars_slider)
 
 	asteroid_check = CheckBox.new()
-	asteroid_check.text = "Detailed asteroid outlines"
+	asteroid_check.text = "Asteroid surface detail"
 	asteroid_check.toggled.connect(func(value: bool): SettingsManager.set_setting("detailed_asteroids", value))
 	layout.add_child(asteroid_check)
 
@@ -113,7 +113,7 @@ func _build_menu() -> void:
 	layout.add_child(nebula_check)
 
 	explosion_check = CheckBox.new()
-	explosion_check.text = "Animated explosion effects"
+	explosion_check.text = "Absorption and evolution effects"
 	explosion_check.toggled.connect(func(value: bool): SettingsManager.set_setting("explosion_effects", value))
 	layout.add_child(explosion_check)
 
