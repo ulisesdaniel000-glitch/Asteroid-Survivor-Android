@@ -304,7 +304,8 @@ func _draw_rock(position: Vector2, radius: float, rotation: float, material: Str
 		var next_index := (i + 2) % shape.size()
 		var facet := PackedVector2Array([Vector2.ZERO, shape[i] * 0.82, shape[next_index] * 0.58])
 		draw_colored_polygon(facet, facet_color if i % 2 == 0 else shadow_color)
-	draw_polyline(outline, Color(0.76, 0.84, 0.92, 0.82), 1.7 if is_player else 1.0, true)
+	if bool(SettingsManager.get_setting("detailed_asteroids", true)):
+		draw_polyline(outline, Color(0.76, 0.84, 0.92, 0.82), 1.7 if is_player else 1.0, true)
 	draw_circle(Vector2(-radius * 0.24, -radius * 0.18), radius * 0.13, Color(0.035, 0.045, 0.065, 0.42))
 	draw_arc(Vector2(radius * 0.25, radius * 0.18), radius * 0.2, 0.2, 2.8, 16, Color(0.9, 0.92, 1.0, 0.16), 1.2)
 	if is_player and player_mass >= 5.0:
