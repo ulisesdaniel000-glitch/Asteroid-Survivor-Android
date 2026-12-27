@@ -304,7 +304,7 @@ func _record_best_score(persist: bool = true) -> void:
 		push_warning("Could not save best score. Error code: %s" % error)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if settings_menu_open:
+	if settings_menu_open and not (event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE):
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
@@ -340,11 +340,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		target_position = _screen_to_world(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			var settings_menu := get_node("SettingsMenu")
+			var settings_menu: Node = get_node("SettingsMenu")
 			if settings_menu_open:
-				settings_menu._close_menu()
+				settings_menu.call("_close_menu")
 			else:
-				settings_menu._open_menu()
+				settings_menu.call("_open_menu")
 		elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 			if game_over:
 				_reset_game()
