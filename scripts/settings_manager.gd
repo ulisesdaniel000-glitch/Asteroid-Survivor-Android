@@ -61,7 +61,10 @@ func set_profile(profile_name: String) -> void:
 func set_setting(key: String, value: Variant) -> void:
 	if not DEFAULTS.has(key):
 		return
-	settings[key] = value
+	var safe_value: Variant = _sanitize_setting(key, value)
+	if settings.get(key) == safe_value:
+		return
+	settings[key] = safe_value
 	current_profile = "Custom"
 	_apply_runtime_settings()
 	save_settings()
@@ -75,7 +78,7 @@ func load_settings() -> void:
 		current_profile = saved_profile if saved_profile == "Custom" or PROFILES.has(saved_profile) else DEFAULT_PROFILE
 		var loaded := DEFAULTS.duplicate(true)
 		for key in DEFAULTS.keys():
-			loaded[key] = config.get_value("graphics", key, DEFAULTS[key])
+			loaded[key] = _sanitize_setting(key, config.get_value("graphics", key, DEFAULTS[key]))
 		settings = loaded
 	else:
 		current_profile = DEFAULT_PROFILE
@@ -85,9 +88,26 @@ func load_settings() -> void:
 func save_settings() -> void:
 	var config := ConfigFile.new()
 	config.set_value("graphics", "profile", current_profile)
-	for key in settings.keys():
-		config.set_value("graphics", key, settings[key])
-	config.save(SETTINGS_PATH)
+	for key in DEFAULTS.keys():
+		config.set_value("graphics", key, _sanitize_setting(key, settings.get(key, DEFAULTS[key])))
+	var error := config.save(SETTINGS_PATH)
+	if error != OK:
+		push_warning("Could not save graphics settings. Error code: %s" % error)
+
+func _sanitize_setting(key: String, value: Variant) -> Variant:
+	match key:
+		"background_stars":
+			if typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT:
+				return clampi(int(value), 20, 180)
+			return DEFAULTS[key]
+		"detailed_asteroids", "nebula_glow":
+			return value if typeof(value) == TYPE_BOOL else DEFAULTS[key]
+		"fps_limit":
+			if typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT:
+				var requested_fps := int(value)
+				return 30 if requested_fps <= 30 else 60
+			return DEFAULTS[key]
+	return DEFAULTS.get(key, value)
 
 func _apply_runtime_settings() -> void:
-	Engine.max_fps = int(settings.get("fps_limit", 60))
+	Engine.max_fps = int(_sanitize_setting("fps_limit", settings.get("fps_limit", 60)))
