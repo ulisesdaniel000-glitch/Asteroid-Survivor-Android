@@ -10,6 +10,7 @@ The repository contains a playable 2D arcade foundation with a first original sp
 - Automatic blaster fire.
 - Asteroid spawning, collision, score and three hull points.
 - Restart after game over.
+- Locally persisted best score, displayed in the HUD and game-over screen.
 - Original pixel-art player ship, three asteroid variants and blue projectile.
 - Four-frame pixel-art explosion animation for asteroid destruction and player hits.
 - Nearest-neighbor sprite filtering for crisp edges.
@@ -41,7 +42,7 @@ The first sprite set is original project art stored as editable SVG files under 
 
 ## Automated validation
 
-A GitHub Actions workflow is configured to run a Godot 4.3 headless import and smoke test on pushes and pull requests targeting `development/stability-first-pass`. The smoke test checks scene loading, settings-menu wiring, imported sprite dimensions, asteroid/effect creation, profile application and invalid-settings clamping. No successful workflow run has been observed yet, so the code is not marked CI-verified. Android device performance still requires a real Moto G71 test.
+A GitHub Actions workflow is configured to run a Godot 4.3 headless import and smoke test on pushes and pull requests targeting `development/stability-first-pass`. The smoke test checks scene loading, settings-menu wiring, imported sprite dimensions, asteroid/effect creation, best-score tracking, profile application and invalid-settings clamping. No successful workflow run has been observed yet, so the code is not marked CI-verified. Android device performance still requires a real Moto G71 test.
 
 ## Android target
 
