@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - development/stability-first-pass
+      - development/roguelite-expedition-design
   pull_request:
     branches:
       - development/stability-first-pass
