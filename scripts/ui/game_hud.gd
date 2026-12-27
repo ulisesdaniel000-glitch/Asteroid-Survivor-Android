@@ -58,14 +58,17 @@ func _ready() -> void:
 func _build_main_menu() -> void:
 	menu_panel = PanelContainer.new()
 	menu_panel.name = "MainMenuPanel"
-	menu_panel.anchor_left = 0.045
+	# Panel centrado en ambos ejes: conserva el tamaño relativo y deja
+	# el mismo margen a izquierda/derecha y arriba/abajo.
+	menu_panel.anchor_left = 0.2775
 	menu_panel.anchor_top = 0.105
-	menu_panel.anchor_right = 0.49
+	menu_panel.anchor_right = 0.7225
 	menu_panel.anchor_bottom = 0.895
 	menu_panel.offset_left = 0.0
 	menu_panel.offset_top = 0.0
 	menu_panel.offset_right = 0.0
 	menu_panel.offset_bottom = 0.0
+	menu_panel.z_index = 20
 	menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.008, 0.022, 0.052, 0.82)
