@@ -94,6 +94,14 @@ func _build_main_menu() -> void:
 	eyebrow.add_theme_color_override("font_color", Color(0.35, 0.78, 1.0))
 	layout.add_child(eyebrow)
 
+	var emblem := TextureRect.new()
+	emblem.name = "AsteroidEmblem"
+	emblem.texture = load("res://assets/ui/asteroid_emblem.svg")
+	emblem.custom_minimum_size = Vector2(0.0, 84.0)
+	emblem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	layout.add_child(emblem)
+
 	var title := Label.new()
 	title.text = "ASTEROID\nSURVIVOR"
 	title.add_theme_font_size_override("font_size", 38)
