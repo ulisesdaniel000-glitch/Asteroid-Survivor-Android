@@ -142,6 +142,21 @@ func _run_smoke_test() -> void:
 		get_tree().quit(1)
 		return
 
+	game_root._complete_objective()
+	if not _expect(game_root.awaiting_upgrade and hud_control.upgrade_panel.visible, "Completing an objective must pause the expedition and open the upgrade selection."):
+		get_tree().quit(1)
+		return
+	if not _expect(hud_control.upgrade_buttons_container.get_child_count() == 3, "An objective reward must present three upgrade choices."):
+		get_tree().quit(1)
+		return
+	hud_control.upgrade_selected.emit("magnet")
+	if not _expect(not game_root.awaiting_upgrade and game_root.magnet_strength > 0.0, "Selecting the magnetic core must resume play and activate fragment attraction."):
+		get_tree().quit(1)
+		return
+	if not _expect(game_root.objective_type == "survive" and game_root.objective_target >= 45.0, "The next expedition objective must rotate to a survival challenge."):
+		get_tree().quit(1)
+		return
+
 	var integrity_before: float = game_root.player_integrity
 	game_root._apply_collision_damage({"position": game_root.player_position + Vector2(40.0, 0.0), "radius": 35.0})
 	if not _expect(game_root.player_integrity < integrity_before, "A larger collision must damage structural integrity."):
