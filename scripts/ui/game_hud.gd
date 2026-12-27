@@ -39,6 +39,8 @@ var upgrade_panel: PanelContainer
 var upgrade_buttons_container: HBoxContainer
 var lifetime_expeditions := 0
 var lifetime_collected := 0
+var lifetime_protoplanets := 0
+var expedition_victory := false
 var objective_title := "RECOLECTA MATERIA"
 var objective_progress := 0.0
 var objective_target := 6.0
@@ -253,9 +255,10 @@ func _on_upgrade_button_pressed(upgrade_id: String) -> void:
 	upgrade_panel.visible = false
 	upgrade_selected.emit(upgrade_id)
 
-func set_lifetime_stats(expeditions: int, absorbed: int) -> void:
+func set_lifetime_stats(expeditions: int, absorbed: int, protoplanets: int = 0) -> void:
 	lifetime_expeditions = expeditions
 	lifetime_collected = absorbed
+	lifetime_protoplanets = protoplanets
 
 func _make_menu_button(caption: String, primary: bool) -> Button:
 	var button := Button.new()
@@ -290,7 +293,7 @@ func _update_menu_visibility() -> void:
 	if is_instance_valid(menu_panel):
 		menu_panel.visible = not game_started and not game_over
 
-func set_game_state(started: bool, is_over: bool, mass: float, stage: String, collected: int, integrity: float, current_score: int, record: int, objective: String = "RECOLECTA MATERIA", progress: float = 0.0, target: float = 6.0) -> void:
+func set_game_state(started: bool, is_over: bool, mass: float, stage: String, collected: int, integrity: float, current_score: int, record: int, objective: String = "RECOLECTA MATERIA", progress: float = 0.0, target: float = 6.0, victory: bool = false) -> void:
 	game_started = started
 	game_over = is_over
 	player_mass = mass
@@ -302,6 +305,7 @@ func set_game_state(started: bool, is_over: bool, mass: float, stage: String, co
 	objective_title = objective
 	objective_progress = progress
 	objective_target = maxf(target, 0.01)
+	expedition_victory = victory
 	_update_menu_visibility()
 	if is_instance_valid(pause_button):
 		pause_button.visible = started and not is_over
@@ -443,7 +447,10 @@ func _draw_game_over() -> void:
 	var panel := Rect2((size - Vector2(panel_width, panel_height)) * 0.5, Vector2(panel_width, panel_height))
 	draw_rect(panel, Color(0.018, 0.035, 0.075, 0.96))
 	draw_rect(panel, Color(0.25, 0.55, 0.78, 0.78), false, 2.0)
-	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 100.0), "ASTEROID SHATTERED", HORIZONTAL_ALIGNMENT_CENTER, size.x, 36, Color(0.88, 0.95, 1.0))
+	var result_title := "PROTO-PLANET FORMED" if expedition_victory else "ASTEROID SHATTERED"
+	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 100.0), result_title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, Color(0.52, 0.91, 1.0) if expedition_victory else Color(0.88, 0.95, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 158.0), "GROWTH SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_CENTER, size.x, 21, Color(0.35, 0.82, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 198.0), "MATTER ABSORBED  %d" % collected_count, HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, Color(0.65, 0.78, 0.95))
+	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 230.0), "LIFETIME  %d EXPEDITIONS  /  %d PROTO-PLANETS" % [lifetime_expeditions, lifetime_protoplanets], HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(0.48, 0.72, 0.91))
+	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 254.0), "TOTAL MATTER  %d" % lifetime_collected, HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(0.48, 0.72, 0.91))
 	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + panel.size.y - 52.0), "TAP TO RESTART", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(1.0, 1.0, 1.0))
