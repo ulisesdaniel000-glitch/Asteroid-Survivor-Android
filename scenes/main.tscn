@@ -2,9 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/settings_menu.gd" id="2_settings"]
+[ext_resource type="PackedScene" path="res://scenes/ui/game_hud.tscn" id="3_hud"]
 
 [node name="AsteroidSurvivor" type="Node2D"]
 script = ExtResource("1_game")
 
+[node name="GameHUD" parent="." instance=ExtResource("3_hud")]
+
 [node name="SettingsMenu" type="CanvasLayer" parent="."]
+layer = 2
 script = ExtResource("2_settings")
