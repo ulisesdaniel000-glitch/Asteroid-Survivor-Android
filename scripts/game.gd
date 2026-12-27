@@ -165,9 +165,11 @@ func _draw_player() -> void:
 	])
 	draw_colored_polygon(ship, Color(0.28, 0.82, 1.0))
 	draw_polyline(PackedVector2Array([ship[0], ship[1], ship[2], ship[3], ship[0]]), Color(0.82, 0.96, 1.0), 2.0, true)
+	# Animate the engine flame from game time so redraws stay deterministic.
+	var flame_length := 39.0 + 4.0 * sin(elapsed * 18.0)
 	draw_colored_polygon(PackedVector2Array([
 		player_position + Vector2(-7, 19),
-		player_position + Vector2(0, 39 + randf_range(0, 5)),
+		player_position + Vector2(0, flame_length),
 		player_position + Vector2(7, 19)
 	]), Color(1.0, 0.48, 0.16, 0.8))
 
