@@ -53,6 +53,7 @@ func _ready() -> void:
 	hud.connect("brake_changed", Callable(self, "_on_hud_brake_changed"))
 	hud.connect("start_requested", Callable(self, "_on_hud_start_requested"))
 	hud.connect("restart_requested", Callable(self, "_on_hud_restart_requested"))
+	hud.connect("settings_requested", Callable(self, "_on_hud_settings_requested"))
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	get_node("SettingsMenu").menu_visibility_changed.connect(_on_settings_menu_visibility_changed)
 	SettingsManager.settings_changed.connect(_on_graphics_settings_changed)
@@ -273,8 +274,9 @@ func _update_stars(_delta: float) -> void:
 func _draw() -> void:
 	_draw_background()
 	if not game_started:
-		var title_rock_position := player_position + Vector2(0.0, 105.0)
-		_draw_rock(title_rock_position, player_radius, elapsed * 0.12, "silicate", player_shape, player_outline, true)
+		var title_rock_position := player_position + Vector2(390.0, 105.0)
+		_draw_rock(title_rock_position, player_radius * 1.75, elapsed * 0.12, "silicate", player_shape, player_outline, true)
+		draw_string(ThemeDB.fallback_font, player_position + Vector2(310.0, 260.0), "UNEXPLORED FRONTIER  /  SECTOR 01", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 13, Color(0.46, 0.76, 0.94, 0.72))
 		return
 	_draw_fragments()
 	_draw_absorption_effects()
@@ -282,13 +284,57 @@ func _draw() -> void:
 		_draw_player()
 
 func _draw_background() -> void:
-	draw_rect(Rect2(player_position - Vector2(1900.0, 1200.0), Vector2(3800.0, 2400.0)), Color(0.008, 0.014, 0.035))
+	# Deep-space base and three independent parallax depths.
+	draw_rect(Rect2(player_position - Vector2(2600.0, 1700.0), Vector2(5200.0, 3400.0)), Color(0.004, 0.009, 0.025))
+	if bool(SettingsManager.get_setting("nebula_glow", true)):
+		var far_offset := player_position * 0.12
+		var mid_offset := player_position * 0.28
+		_draw_nebula_cloud(far_offset + Vector2(560.0, -330.0), 620.0, Color(0.10, 0.19, 0.48, 0.040))
+		_draw_nebula_cloud(far_offset + Vector2(-650.0, 390.0), 510.0, Color(0.30, 0.075, 0.38, 0.035))
+		_draw_nebula_cloud(mid_offset + Vector2(60.0, 560.0), 430.0, Color(0.025, 0.28, 0.39, 0.035))
+		_draw_nebula_cloud(mid_offset + Vector2(-720.0, -510.0), 330.0, Color(0.20, 0.12, 0.42, 0.035))
 	for star in stars:
 		var size := float(star.z)
 		draw_circle(Vector2(star.x, star.y), size, Color(0.58, 0.73, 1.0, 0.22 + size * 0.16))
-	if bool(SettingsManager.get_setting("nebula_glow", true)):
-		draw_circle(player_position + Vector2(520.0, 390.0), 560.0, Color(0.08, 0.12, 0.34, 0.055))
-		draw_circle(player_position + Vector2(-620.0, -350.0), 420.0, Color(0.12, 0.055, 0.22, 0.045))
+		if size > 1.7 and bool(SettingsManager.get_setting("nebula_glow", true)):
+			draw_circle(Vector2(star.x, star.y), size * 2.8, Color(0.36, 0.66, 1.0, 0.055))
+	_draw_distant_planet(player_position * 0.13 + Vector2(500.0, -285.0), 178.0, elapsed * 0.012)
+	_draw_distant_moon(player_position * 0.34 + Vector2(-610.0, 355.0), 62.0)
+
+func _draw_nebula_cloud(center: Vector2, radius: float, tint: Color) -> void:
+	# Overlapping translucent lobes avoid a costly full-screen shader.
+	draw_circle(center, radius, tint)
+	draw_circle(center + Vector2(radius * 0.30, -radius * 0.18), radius * 0.68, Color(tint.r * 0.85, tint.g * 0.92, tint.b * 1.08, tint.a * 0.82))
+	draw_circle(center + Vector2(-radius * 0.34, radius * 0.22), radius * 0.54, Color(tint.r * 1.1, tint.g * 0.82, tint.b * 1.12, tint.a * 0.72))
+
+func _draw_distant_planet(center: Vector2, radius: float, rotation: float) -> void:
+	# Backlit atmospheric limb and a soft ring are drawn in world space.
+	draw_set_transform(center, rotation * 0.25, Vector2(1.55, 0.42))
+	draw_arc(Vector2.ZERO, radius * 1.48, 0.0, TAU, 100, Color(0.30, 0.66, 0.94, 0.24), 5.0)
+	draw_arc(Vector2.ZERO, radius * 1.62, 0.08, PI - 0.08, 80, Color(0.56, 0.43, 0.92, 0.28), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_circle(center, radius + 9.0, Color(0.16, 0.47, 0.82, 0.12))
+	draw_circle(center, radius, Color(0.075, 0.20, 0.34, 1.0))
+	var surface := PackedVector2Array([
+		center + Vector2(-radius * 0.78, -radius * 0.08),
+		center + Vector2(-radius * 0.48, -radius * 0.52),
+		center + Vector2(-radius * 0.08, -radius * 0.43),
+		center + Vector2(radius * 0.08, -radius * 0.12),
+		center + Vector2(-radius * 0.20, radius * 0.20),
+		center + Vector2(-radius * 0.58, radius * 0.28)
+	])
+	draw_colored_polygon(surface, Color(0.13, 0.36, 0.48, 0.72))
+	draw_circle(center + Vector2(-radius * 0.32, -radius * 0.30), radius * 0.12, Color(0.035, 0.10, 0.19, 0.58))
+	draw_circle(center + Vector2(radius * 0.20, radius * 0.30), radius * 0.19, Color(0.025, 0.09, 0.17, 0.56))
+	draw_arc(center, radius, -2.35, 1.45, 72, Color(0.53, 0.78, 1.0, 0.46), 2.4)
+	draw_circle(center + Vector2(radius * 0.48, -radius * 0.22), radius * 0.78, Color(0.002, 0.012, 0.032, 0.48))
+
+func _draw_distant_moon(center: Vector2, radius: float) -> void:
+	draw_circle(center, radius + 5.0, Color(0.25, 0.50, 0.72, 0.12))
+	draw_circle(center, radius, Color(0.24, 0.30, 0.39, 0.92))
+	draw_circle(center + Vector2(-radius * 0.28, -radius * 0.24), radius * 0.19, Color(0.08, 0.13, 0.20, 0.7))
+	draw_circle(center + Vector2(radius * 0.32, radius * 0.20), radius * 0.12, Color(0.08, 0.13, 0.20, 0.62))
+	draw_arc(center, radius, 3.5, 5.7, 40, Color(0.75, 0.83, 0.94, 0.28), 1.5)
 
 func _draw_rock(position: Vector2, radius: float, rotation: float, material: String, shape: PackedVector2Array, outline: PackedVector2Array, is_player: bool) -> void:
 	draw_set_transform(position, rotation, Vector2.ONE)
@@ -405,6 +451,10 @@ func _on_hud_start_requested() -> void:
 func _on_hud_restart_requested() -> void:
 	if game_over:
 		_reset_game()
+
+func _on_hud_settings_requested() -> void:
+	if not game_started and not game_over:
+		get_node("SettingsMenu").call("_open_menu")
 
 func _sync_hud() -> void:
 	if not is_instance_valid(hud):
