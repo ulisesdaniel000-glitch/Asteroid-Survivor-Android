@@ -145,6 +145,8 @@ func _update_shots(delta: float) -> void:
 			shots[i] = shot
 
 func _spawn_explosion(position: Vector2) -> void:
+	if not SettingsManager.get_setting("explosion_effects", true):
+		return
 	if explosions.size() >= MAX_ACTIVE_EXPLOSIONS:
 		explosions.pop_front()
 	explosions.append({"position": position, "age": 0.0})
@@ -230,6 +232,8 @@ func _draw_asteroids() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_explosions() -> void:
+	if not SettingsManager.get_setting("explosion_effects", true):
+		return
 	for effect in explosions:
 		var frame := clampi(int(floor(effect.age / EXPLOSION_DURATION * 4.0)), 0, 3)
 		var destination := Rect2(effect.position - Vector2(16, 16), Vector2(32, 32))
