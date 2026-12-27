@@ -48,6 +48,10 @@ func _run_smoke_test() -> void:
 	if not _expect(hud_control.menu_panel.visible, "Main menu panel must be visible before an expedition starts."):
 		get_tree().quit(1)
 		return
+	var emblem := hud_control.menu_panel.find_child("AsteroidEmblem", true, false) as TextureRect
+	if not _expect(emblem != null and emblem.texture != null, "The original vector emblem must load in the main menu."):
+		get_tree().quit(1)
+		return
 	if not _expect(game_root.camera is Camera2D, "World camera must be present."):
 		get_tree().quit(1)
 		return
