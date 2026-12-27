@@ -16,34 +16,34 @@ func _run_smoke_test() -> void:
 	await get_tree().process_frame
 
 	if not _expect(not game_root.game_started, "Game must open on the title screen."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	var start_touch := InputEventScreenTouch.new()
 	start_touch.pressed = true
 	start_touch.position = Vector2(640, 360)
 	game_root._unhandled_input(start_touch)
 	if not _expect(game_root.game_started, "Touch input must start the game from the title screen."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	var escape_key := InputEventKey.new()
 	escape_key.pressed = true
 	escape_key.keycode = KEY_ESCAPE
 	game_root._unhandled_input(escape_key)
 	if not _expect(game_root.settings_menu_open, "Escape must open the settings menu."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	game_root._unhandled_input(escape_key)
 	if not _expect(not game_root.settings_menu_open, "Escape must close the settings menu."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not _expect(game_root.has_method("_reset_game"), "Main scene must expose the game controller."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not _expect(game_root.get_node_or_null("SettingsMenu") != null, "Settings menu node must exist."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not _expect(SettingsManager != null, "SettingsManager autoload must exist."):
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	var player_texture := load("res://assets/sprites/player_ship.svg") as Texture2D
@@ -53,38 +53,38 @@ func _run_smoke_test() -> void:
 	var projectile_texture := load("res://assets/sprites/projectile_blue.svg") as Texture2D
 	var explosion_texture := load("res://assets/sprites/explosion_strip.svg") as Texture2D
 	if not _expect(player_texture != null and player_texture.get_width() == 64 and player_texture.get_height() == 64, "Player sprite must import at 64×64."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not _expect(asteroid_texture != null and asteroid_texture.get_width() == 64, "Asteroid sprite 1 must import at 64 pixels wide."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not _expect(asteroid_texture_2 != null and asteroid_texture_2.get_width() == 64, "Asteroid sprite 2 must import at 64 pixels wide."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not _expect(asteroid_texture_3 != null and asteroid_texture_3.get_width() == 64, "Asteroid sprite 3 must import at 64 pixels wide."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not _expect(game_root.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Pixel-art textures must use nearest-neighbor filtering."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not _expect(projectile_texture != null and projectile_texture.get_width() == 12, "Projectile sprite must import at 12 pixels wide."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	if not _expect(explosion_texture != null and explosion_texture.get_width() == 128 and explosion_texture.get_height() == 32, "Explosion strip must import at 128×32."):
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	game_root._spawn_asteroid()
 	if not _expect(game_root.asteroids.size() == 1 and game_root.asteroids[0].texture is Texture2D, "Asteroid spawner must assign a sprite texture."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	game_root._spawn_explosion(Vector2(100, 100))
 	if not _expect(game_root.explosions.size() == 1, "Explosion effect must be created."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	game_root._update_explosions(1.0)
 	if not _expect(game_root.explosions.is_empty(), "Expired explosion effects must be removed."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	game_root._reset_game()
 
@@ -93,11 +93,11 @@ func _run_smoke_test() -> void:
 	game_root.score = 123
 	game_root._record_best_score(false)
 	if not _expect(game_root.best_score == 123, "New best score must be recorded in memory."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	game_root._reset_game()
 	if not _expect(game_root.best_score == 123, "Best score must survive a gameplay reset."):
-		quit(1)
+		get_tree().quit(1)
 		return
 	game_root.best_score = original_best_score
 
@@ -107,35 +107,35 @@ func _run_smoke_test() -> void:
 	SettingsManager.set_profile("Low")
 	if not _expect(int(SettingsManager.get_setting("background_stars")) == 35, "Low profile must set 35 stars."):
 		_restore_settings(original_profile, original_settings)
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	if not _expect(not bool(SettingsManager.get_setting("explosion_effects")), "Low profile must disable animated explosions."):
 		_restore_settings(original_profile, original_settings)
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	SettingsManager.set_setting("background_stars", 999)
 	if not _expect(int(SettingsManager.get_setting("background_stars")) == 180, "Star count must clamp to 180."):
 		_restore_settings(original_profile, original_settings)
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	SettingsManager.set_setting("fps_limit", 10)
 	if not _expect(int(SettingsManager.get_setting("fps_limit")) == 30, "FPS limit must normalize to 30."):
 		_restore_settings(original_profile, original_settings)
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	SettingsManager.set_setting("nebula_glow", "invalid")
 	if not _expect(typeof(SettingsManager.get_setting("nebula_glow")) == TYPE_BOOL, "Boolean settings must reject invalid types."):
 		_restore_settings(original_profile, original_settings)
-		quit(1)
+		get_tree().quit(1)
 		return
 
 	_restore_settings(original_profile, original_settings)
 	game_root.queue_free()
-	await process_frame
+	await get_tree().process_frame
 	print("ASTEROID_SURVIVOR_SMOKE_TEST: PASS")
 	get_tree().quit(0)
 
