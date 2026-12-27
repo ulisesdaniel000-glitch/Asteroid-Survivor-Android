@@ -37,6 +37,7 @@ var joystick_direction := Vector2.ZERO
 var joystick_start_screen := Vector2.ZERO
 var brake_active := false
 var camera: Camera2D
+var hud: Control
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -47,6 +48,11 @@ func _ready() -> void:
 	camera.position_smoothing_speed = 5.0
 	add_child(camera)
 	camera.make_current()
+	hud = get_node("GameHUD/ScreenUI") as Control
+	hud.connect("joystick_changed", Callable(self, "_on_hud_joystick_changed"))
+	hud.connect("brake_changed", Callable(self, "_on_hud_brake_changed"))
+	hud.connect("start_requested", Callable(self, "_on_hud_start_requested"))
+	hud.connect("restart_requested", Callable(self, "_on_hud_restart_requested"))
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	get_node("SettingsMenu").menu_visibility_changed.connect(_on_settings_menu_visibility_changed)
 	SettingsManager.settings_changed.connect(_on_graphics_settings_changed)
@@ -79,14 +85,17 @@ func _reset_game(start_immediately: bool = true) -> void:
 		for i in range(14):
 			_spawn_fragment(_random_spawn_position(230.0, 760.0))
 	queue_redraw()
+	_sync_hud()
 
 func _process(delta: float) -> void:
 	if settings_menu_open or game_over:
+		_sync_hud()
 		return
 	elapsed += delta
 	if not game_started:
 		_update_stars(delta)
 		queue_redraw()
+		_sync_hud()
 		return
 
 	damage_timer = maxf(0.0, damage_timer - delta)
@@ -98,6 +107,7 @@ func _process(delta: float) -> void:
 	_update_absorption_effects(delta)
 	_update_stars(delta)
 	queue_redraw()
+	_sync_hud()
 
 func _update_player_movement(delta: float) -> void:
 	var direction := joystick_direction
@@ -263,16 +273,13 @@ func _update_stars(_delta: float) -> void:
 func _draw() -> void:
 	_draw_background()
 	if not game_started:
-		_draw_title_screen()
+		var title_rock_position := player_position + Vector2(0.0, 105.0)
+		_draw_rock(title_rock_position, player_radius, elapsed * 0.12, "silicate", player_shape, player_outline, true)
 		return
 	_draw_fragments()
 	_draw_absorption_effects()
 	if not game_over:
 		_draw_player()
-	_draw_hud()
-	_draw_touch_controls()
-	if game_over:
-		_draw_game_over()
 
 func _draw_background() -> void:
 	draw_rect(Rect2(player_position - Vector2(1900.0, 1200.0), Vector2(3800.0, 2400.0)), Color(0.008, 0.014, 0.035))
@@ -282,20 +289,6 @@ func _draw_background() -> void:
 	if bool(SettingsManager.get_setting("nebula_glow", true)):
 		draw_circle(player_position + Vector2(520.0, 390.0), 560.0, Color(0.08, 0.12, 0.34, 0.055))
 		draw_circle(player_position + Vector2(-620.0, -350.0), 420.0, Color(0.12, 0.055, 0.22, 0.045))
-
-func _draw_title_screen() -> void:
-	var title_rock_position := player_position + Vector2(0.0, 105.0)
-	_draw_rock(title_rock_position, player_radius, elapsed * 0.12, "silicate", player_shape, player_outline, true)
-	var screen_origin := _screen_to_world(Vector2.ZERO)
-	var viewport_size := get_viewport_rect().size
-	var left := screen_origin.x
-	var top := screen_origin.y
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 178.0), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 48, Color(0.78, 0.93, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 220.0), "SURVIVE  •  EXPLORE  •  EVOLVE", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 19, Color(0.38, 0.76, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 360.0), "YOU ARE THE ASTEROID", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 23, Color(0.82, 0.9, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 397.0), "ABSORB SMALLER FRAGMENTS TO GROW", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 16, Color(0.55, 0.69, 0.86))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 570.0), "TAP TO BEGIN EXPEDITION", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 25, Color(0.35, 0.88, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 612.0), "BEST GROWTH  %06d" % best_score, HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 17, Color(0.66, 0.78, 0.94))
 
 func _draw_rock(position: Vector2, radius: float, rotation: float, material: String, shape: PackedVector2Array, outline: PackedVector2Array, is_player: bool) -> void:
 	draw_set_transform(position, rotation, Vector2.ONE)
@@ -340,45 +333,6 @@ func _draw_absorption_effects() -> void:
 		var color := _material_color(str(effect.material))
 		draw_arc(effect.position, radius, 0.0, TAU, 24, Color(color.r, color.g, color.b, 1.0 - progress), 2.0)
 
-func _draw_hud() -> void:
-	var screen_origin := _screen_to_world(Vector2.ZERO)
-	var viewport_size := get_viewport_rect().size
-	var left := screen_origin.x
-	var top := screen_origin.y
-	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + 42.0), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.72, 0.86, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + 75.0), "MASS  %.2f" % player_mass, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(0.95, 0.98, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + 103.0), _evolution_stage(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.43, 0.75, 0.98))
-	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + 137.0), "MATTER  %03d" % collected_count, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.68, 0.78, 0.92))
-	draw_rect(Rect2(left + 34.0, top + 151.0, 190.0, 8.0), Color(0.12, 0.18, 0.27, 0.9))
-	draw_rect(Rect2(left + 34.0, top + 151.0, 190.0 * player_integrity / 100.0, 8.0), Color(0.28, 0.82, 0.72, 0.95))
-	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + viewport_size.y - 26.0), "STEER: LEFT STICK  •  BRAKE: RIGHT BUTTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.55, 0.68, 0.82, 0.9))
-	draw_string(ThemeDB.fallback_font, Vector2(left + viewport_size.x - 225.0, top + 42.0), "BEST  %06d" % best_score, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, 17, Color(0.55, 0.7, 0.9))
-
-func _draw_touch_controls() -> void:
-	var viewport_size := get_viewport_rect().size
-	var joystick_screen := joystick_start_screen if joystick_active else Vector2(145.0, viewport_size.y - 145.0)
-	var joystick_world := _screen_to_world(joystick_screen)
-	draw_circle(joystick_world, 62.0, Color(0.22, 0.43, 0.62, 0.15))
-	draw_arc(joystick_world, 62.0, 0.0, TAU, 36, Color(0.5, 0.76, 0.95, 0.4), 2.0)
-	var knob_world := joystick_world + joystick_direction * 38.0
-	draw_circle(knob_world, 23.0, Color(0.48, 0.75, 0.94, 0.42))
-	var brake_screen := Vector2(viewport_size.x - 125.0, viewport_size.y - 135.0)
-	var brake_world := _screen_to_world(brake_screen)
-	draw_circle(brake_world, 48.0, Color(0.28, 0.48, 0.66, 0.18 if not brake_active else 0.42))
-	draw_arc(brake_world, 48.0, 0.0, TAU, 32, Color(0.58, 0.78, 0.94, 0.48), 2.0)
-	draw_string(ThemeDB.fallback_font, brake_world + Vector2(-22.0, 6.0), "BRAKE", HORIZONTAL_ALIGNMENT_LEFT, 60.0, 13, Color(0.85, 0.93, 1.0, 0.85))
-
-func _draw_game_over() -> void:
-	var screen_origin := _screen_to_world(Vector2.ZERO)
-	var viewport_size := get_viewport_rect().size
-	var left := screen_origin.x
-	var top := screen_origin.y
-	draw_rect(Rect2(screen_origin, viewport_size), Color(0.008, 0.014, 0.035, 0.82))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 300.0), "ASTEROID SHATTERED", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 39, Color(0.88, 0.95, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 355.0), "GROWTH SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 22, Color(0.35, 0.82, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 395.0), "MATTER ABSORBED  %d" % collected_count, HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 18, Color(0.65, 0.78, 0.95))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 465.0), "TAP TO RESTART", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 20, Color(1.0, 1.0, 1.0))
-
 func _evolution_stage() -> String:
 	if player_mass < 2.5:
 		return "STAGE 01  •  FRAGMENT"
@@ -419,56 +373,7 @@ func _record_best_score(persist: bool = true) -> void:
 		push_warning("Could not save best growth score. Error code: %s" % error)
 
 func _unhandled_input(event: InputEvent) -> void:
-	if settings_menu_open:
-		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
-			get_node("SettingsMenu").call("_close_menu")
-		return
-
-	if event is InputEventScreenTouch:
-		if event.pressed:
-			if game_over:
-				_reset_game()
-			elif not game_started:
-				game_started = true
-				for i in range(14):
-					_spawn_fragment(_random_spawn_position(230.0, 760.0))
-			elif event.position.x > get_viewport_rect().size.x * 0.68:
-				brake_active = true
-			else:
-				joystick_active = true
-				joystick_start_screen = event.position
-				joystick_direction = Vector2.ZERO
-		else:
-			joystick_active = false
-			joystick_direction = Vector2.ZERO
-			brake_active = false
-	elif event is InputEventScreenDrag and game_started and not game_over:
-		if joystick_active:
-			var drag: Vector2 = event.position - joystick_start_screen
-			joystick_direction = drag.limit_length(62.0) / 62.0
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			if game_over:
-				_reset_game()
-			elif not game_started:
-				game_started = true
-				for i in range(14):
-					_spawn_fragment(_random_spawn_position(230.0, 760.0))
-			elif event.position.x > get_viewport_rect().size.x * 0.68:
-				brake_active = true
-			else:
-				joystick_active = true
-				joystick_start_screen = event.position
-				joystick_direction = Vector2.ZERO
-		else:
-			joystick_active = false
-			joystick_direction = Vector2.ZERO
-			brake_active = false
-	elif event is InputEventMouseMotion and game_started and not game_over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		if joystick_active:
-			var drag: Vector2 = event.position - joystick_start_screen
-			joystick_direction = drag.limit_length(62.0) / 62.0
-	elif event is InputEventKey and event.pressed and not event.echo:
+	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			var settings_menu: Node = get_node("SettingsMenu")
 			if settings_menu_open:
@@ -479,12 +384,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			if game_over:
 				_reset_game()
 			elif not game_started:
-				game_started = true
-				for i in range(14):
-					_spawn_fragment(_random_spawn_position(230.0, 760.0))
+				_on_hud_start_requested()
 
-func _screen_to_world(screen_position: Vector2) -> Vector2:
-	return get_viewport().get_canvas_transform().affine_inverse() * screen_position
+func _on_hud_joystick_changed(direction: Vector2) -> void:
+	joystick_direction = direction
+	joystick_active = direction.length_squared() > 0.0001
+
+func _on_hud_brake_changed(active: bool) -> void:
+	brake_active = active
+
+func _on_hud_start_requested() -> void:
+	if game_started or game_over:
+		return
+	game_started = true
+	for i in range(14):
+		_spawn_fragment(_random_spawn_position(230.0, 760.0))
+	queue_redraw()
+	_sync_hud()
+
+func _on_hud_restart_requested() -> void:
+	if game_over:
+		_reset_game()
+
+func _sync_hud() -> void:
+	if not is_instance_valid(hud):
+		return
+	hud.call("set_game_state", game_started, game_over, player_mass, _evolution_stage(), collected_count, player_integrity, score, best_score)
 
 func _on_viewport_resized() -> void:
 	queue_redraw()
@@ -505,3 +430,6 @@ func _on_settings_menu_visibility_changed(is_open: bool) -> void:
 	joystick_active = false
 	joystick_direction = Vector2.ZERO
 	brake_active = false
+	if is_instance_valid(hud):
+		hud.call("cancel_controls")
+	_sync_hud()
