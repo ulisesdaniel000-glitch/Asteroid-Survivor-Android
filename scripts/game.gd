@@ -26,8 +26,8 @@ var touch_active := false
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_resized)
-	for i in range(110):
-		stars.append(Vector3(randf_range(0.0, WORLD_SIZE.x), randf_range(0.0, WORLD_SIZE.y), randf_range(0.5, 2.2)))
+	SettingsManager.settings_changed.connect(_on_graphics_settings_changed)
+	_sync_graphics_settings()
 	_reset_game()
 
 func _reset_game() -> void:
@@ -169,8 +169,9 @@ func _draw_background() -> void:
 	for star_data in stars:
 		var p := Vector2(star_data.x, star_data.y)
 		draw_circle(p, star_data.z, Color(0.55, 0.72, 1.0, 0.25 + star_data.z * 0.18))
-	# Subtle horizon glow
-	draw_circle(Vector2(640, 760), 420, Color(0.08, 0.12, 0.34, 0.12))
+	# Optional glow is disabled entirely on the Low preset.
+	if SettingsManager.get_setting("nebula_glow", true):
+		draw_circle(Vector2(640, 760), 420, Color(0.08, 0.12, 0.34, 0.12))
 
 func _draw_player() -> void:
 	# Brief blinking feedback while the ship is protected after a hit.
@@ -196,7 +197,8 @@ func _draw_asteroids() -> void:
 	for rock in asteroids:
 		draw_set_transform(rock.position, rock.rotation, Vector2.ONE)
 		draw_colored_polygon(rock.shape, Color(0.20, 0.25, 0.38))
-		draw_polyline(rock.outline, Color(0.58, 0.69, 0.88), 2.0, true)
+		if SettingsManager.get_setting("detailed_asteroids", true):
+			draw_polyline(rock.outline, Color(0.58, 0.69, 0.88), 2.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_shots() -> void:
@@ -246,3 +248,14 @@ func _screen_to_world(screen_position: Vector2) -> Vector2:
 
 func _on_viewport_resized() -> void:
 	queue_redraw()
+
+func _sync_graphics_settings() -> void:
+	var desired_star_count := int(SettingsManager.get_setting("background_stars", 110))
+	while stars.size() < desired_star_count:
+		stars.append(Vector3(randf_range(0.0, WORLD_SIZE.x), randf_range(0.0, WORLD_SIZE.y), randf_range(0.5, 2.2)))
+	while stars.size() > desired_star_count:
+		stars.pop_back()
+	queue_redraw()
+
+func _on_graphics_settings_changed() -> void:
+	_sync_graphics_settings()
