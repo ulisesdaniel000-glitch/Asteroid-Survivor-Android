@@ -280,6 +280,9 @@ func _absorb_fragment(index: int) -> void:
 	if player_mass >= 30.0 and not game_over:
 		expedition_victory = true
 		game_over = true
+		awaiting_upgrade = false
+		if is_instance_valid(hud):
+			hud.call("hide_upgrade_offer")
 	if score > best_score:
 		best_score = score
 	queue_redraw()
