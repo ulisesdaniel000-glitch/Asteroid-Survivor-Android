@@ -491,17 +491,49 @@ func _draw_background() -> void:
 	if bool(SettingsManager.get_setting("nebula_glow", true)):
 		var far_offset := player_position * 0.12
 		var mid_offset := player_position * 0.28
-		_draw_nebula_cloud(far_offset + Vector2(560.0, -330.0), 620.0, Color(0.10, 0.19, 0.48, 0.040))
-		_draw_nebula_cloud(far_offset + Vector2(-650.0, 390.0), 510.0, Color(0.30, 0.075, 0.38, 0.035))
-		_draw_nebula_cloud(mid_offset + Vector2(60.0, 560.0), 430.0, Color(0.025, 0.28, 0.39, 0.035))
-		_draw_nebula_cloud(mid_offset + Vector2(-720.0, -510.0), 330.0, Color(0.20, 0.12, 0.42, 0.035))
+		_draw_nebula_cloud(far_offset + Vector2(560.0, -330.0), 700.0, Color(0.10, 0.19, 0.48, 0.052))
+		_draw_nebula_cloud(far_offset + Vector2(-650.0, 390.0), 570.0, Color(0.30, 0.075, 0.38, 0.047))
+		_draw_nebula_cloud(far_offset + Vector2(1120.0, 680.0), 520.0, Color(0.025, 0.28, 0.39, 0.038))
+		_draw_nebula_cloud(far_offset + Vector2(-1240.0, -720.0), 480.0, Color(0.20, 0.12, 0.42, 0.042))
+		_draw_nebula_cloud(mid_offset + Vector2(60.0, 560.0), 430.0, Color(0.025, 0.28, 0.39, 0.040))
+		_draw_nebula_cloud(mid_offset + Vector2(-720.0, -510.0), 380.0, Color(0.20, 0.12, 0.42, 0.040))
+		_draw_nebula_filaments(far_offset)
 	for star in stars:
 		var size := float(star.z)
-		draw_circle(Vector2(star.x, star.y), size, Color(0.58, 0.73, 1.0, 0.22 + size * 0.16))
+		var twinkle := 0.72 + 0.28 * sin(elapsed * (1.1 + size) + star.x * 0.013 + star.y * 0.009)
+		var hue_roll := fposmod(absf(star.x * 0.0017 + star.y * 0.0009), 1.0)
+		var star_color := Color(0.58, 0.76, 1.0) if hue_roll < 0.72 else (Color(1.0, 0.73, 0.52) if hue_roll < 0.88 else Color(0.73, 0.62, 1.0))
+		draw_circle(Vector2(star.x, star.y), size, Color(star_color.r, star_color.g, star_color.b, (0.22 + size * 0.16) * twinkle))
 		if size > 1.7 and bool(SettingsManager.get_setting("nebula_glow", true)):
-			draw_circle(Vector2(star.x, star.y), size * 2.8, Color(0.36, 0.66, 1.0, 0.055))
+			draw_circle(Vector2(star.x, star.y), size * 3.2, Color(star_color.r, star_color.g, star_color.b, 0.07 * twinkle))
+			draw_line(Vector2(star.x - size * 2.4, star.y), Vector2(star.x + size * 2.4, star.y), Color(star_color.r, star_color.g, star_color.b, 0.24 * twinkle), 1.0)
+			draw_line(Vector2(star.x, star.y - size * 2.4), Vector2(star.x, star.y + size * 2.4), Color(star_color.r, star_color.g, star_color.b, 0.24 * twinkle), 1.0)
+	_draw_distant_asteroid_cluster(player_position * 0.22 + Vector2(920.0, 260.0), 0.75)
+	_draw_distant_asteroid_cluster(player_position * 0.18 + Vector2(-1080.0, -180.0), 0.58)
 	_draw_distant_planet(player_position * 0.13 + Vector2(500.0, -285.0), 178.0, elapsed * 0.012)
 	_draw_distant_moon(player_position * 0.34 + Vector2(-610.0, 355.0), 62.0)
+
+func _draw_nebula_filaments(offset: Vector2) -> void:
+	for i in range(3):
+		var lane_offset := float(i) * 190.0
+		var points := PackedVector2Array()
+		for j in range(13):
+			var t := float(j) / 12.0
+			var x := lerpf(-1500.0, 1500.0, t)
+			var y := sin(t * PI * 1.6 + float(i) * 0.72) * 180.0 + lane_offset - 190.0
+			points.append(offset + Vector2(x, y))
+		draw_polyline(points, Color(0.22, 0.48, 0.88, 0.026), 24.0, true)
+		draw_polyline(points, Color(0.40, 0.68, 1.0, 0.035), 2.0, true)
+
+func _draw_distant_asteroid_cluster(center: Vector2, scale_factor: float) -> void:
+	for i in range(11):
+		var angle := float(i) * 2.399963
+		var distance := 28.0 + float((i * 37) % 115)
+		var radius := (2.0 + float((i * 13) % 8)) * scale_factor
+		var point := center + Vector2.RIGHT.rotated(angle) * distance * scale_factor
+		draw_circle(point, radius + 2.0 * scale_factor, Color(0.20, 0.34, 0.48, 0.08))
+		draw_circle(point, radius, Color(0.20, 0.28, 0.39, 0.30))
+		draw_arc(point, radius, 0.2, 2.7, 9, Color(0.65, 0.75, 0.88, 0.22), 0.8)
 
 func _draw_nebula_cloud(center: Vector2, radius: float, tint: Color) -> void:
 	# Overlapping translucent lobes avoid a costly full-screen shader.
