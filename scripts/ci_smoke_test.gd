@@ -76,10 +76,10 @@ func _run_smoke_test() -> void:
 	joystick_press.index = 11
 	joystick_press.position = Vector2(100.0, 600.0)
 	hud_control.call("_handle_screen_touch", joystick_press)
-	var joystick_drag := InputEventScreenDrag.new()
-	joystick_drag.index = 11
-	joystick_drag.position = Vector2(140.0, 600.0)
-	hud_control.call("_update_joystick", joystick_drag.position)
+	hud_control.call("_update_joystick", joystick_press.position + Vector2(40.0, 0.0))
+	if not _expect(game_root.joystick_direction.x > 0.0, "Dragging the joystick finger must produce a movement vector."):
+		get_tree().quit(1)
+		return
 	var brake_press := InputEventScreenTouch.new()
 	brake_press.pressed = true
 	brake_press.index = 22
