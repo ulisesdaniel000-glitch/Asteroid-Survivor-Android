@@ -56,6 +56,18 @@ func _run_smoke_test() -> void:
 		return
 	game_root._reset_game()
 
+	var original_best_score: int = game_root.best_score
+	game_root.score = 123
+	game_root._record_best_score(false)
+	if not _expect(game_root.best_score == 123, "New best score must be recorded in memory."):
+		quit(1)
+		return
+	game_root._reset_game()
+	if not _expect(game_root.best_score == 123, "Best score must survive a gameplay reset."):
+		quit(1)
+		return
+	game_root.best_score = original_best_score
+
 	var original_profile: String = SettingsManager.current_profile
 	var original_settings: Dictionary = SettingsManager.settings.duplicate(true)
 
