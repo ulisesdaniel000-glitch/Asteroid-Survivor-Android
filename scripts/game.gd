@@ -23,6 +23,7 @@ var spawn_timer := 0.0
 var invulnerability_timer := 0.0
 var game_over := false
 var touch_active := false
+var settings_menu_open := false
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_resized)
@@ -46,7 +47,7 @@ func _reset_game() -> void:
 	queue_redraw()
 
 func _process(delta: float) -> void:
-	if game_over:
+	if game_over or settings_menu_open:
 		return
 
 	elapsed += delta
@@ -218,7 +219,7 @@ func _draw_game_over() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(0, 365), "FINAL SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 23, Color(0.35, 0.82, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(0, 435), "TAP TO RESTART", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 20, Color(1.0, 1.0, 1.0))
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if game_over:
@@ -259,3 +260,7 @@ func _sync_graphics_settings() -> void:
 
 func _on_graphics_settings_changed() -> void:
 	_sync_graphics_settings()
+
+func _on_settings_menu_visibility_changed(is_open: bool) -> void:
+	settings_menu_open = is_open
+	touch_active = false
