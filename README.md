@@ -44,11 +44,13 @@ The first sprite set is original project art stored as editable SVG files under 
 
 ## Automated validation
 
-A GitHub Actions workflow is configured to run a Godot 4.3 headless import and smoke test on pushes and pull requests targeting `development/stability-first-pass`. The smoke test checks scene loading, settings-menu wiring, imported sprite dimensions, asteroid/effect creation, best-score tracking, profile application and invalid-settings clamping. No successful workflow run has been observed yet, so the code is not marked CI-verified. Android device performance still requires a real Moto G71 test.
+A GitHub Actions workflow runs a Godot 4.3 headless import and smoke test on pushes and pull requests targeting `development/stability-first-pass`. The latest run for commit `4b9caf917660fbc070456d258c831c5f14fd796f` completed successfully: project resource import/script parsing and the smoke-test scene both passed. The smoke test checks scene loading, settings-menu wiring, imported sprite dimensions, asteroid/effect creation, best-score tracking, profile application and invalid-settings clamping.
+
+This confirms headless project validation, **not** an Android APK export or a real-device performance test. Android device performance still requires a real Moto G71 test.
 
 ## Android target
 
-The project is configured for the Compatibility renderer. Android export templates, SDK/JDK setup, package identity, signing and ARM64 export preset still need to be configured and verified on the development machine.
+The project is configured for the Compatibility renderer. Android export templates, SDK/JDK setup, package identity, signing and ARM64 export preset still need to be configured and verified.
 
 ## Performance approach
 
