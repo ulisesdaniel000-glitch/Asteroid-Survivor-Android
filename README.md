@@ -1,58 +1,80 @@
 # Asteroid Survivor
 
-Juego de supervivencia, exploración y evolución espacial en desarrollo con **Godot 4.3**, con destino inicial Android ARM64.
+Juego 2D de supervivencia, exploración y evolución espacial desarrollado con **Godot 4.3**, con destino inicial Android ARM64.
 
-## Dirección de producto aprobada
+## Dirección de producto
 
-El protagonista será el asteroide: el jugador comienza como un fragmento vulnerable, recolecta materia, crece, desarrolla capacidades y explora regiones cada vez más peligrosas. La dirección combina supervivencia, exploración y evolución.
+El jugador ES un asteroide: comienza como un fragmento vulnerable, absorbe materia, crece, desarrolla capacidades y explora un universo hostil.
 
-**Documentación rectora:**
-- [Documento maestro de diseño (GDD)](docs/GAME_DESIGN_MASTER.md): visión, pilares, bucle, movimiento, masa, absorción, materiales, evolución, IA, regiones, UX, arte, audio, rendimiento, arquitectura, hitos y criterios de aceptación.
-- [Directiva maestra de desarrollo para IA](docs/AI_DEVELOPMENT_DIRECTIVE.md): roles del equipo, reglas de repositorio, método de trabajo, calidad, QA y primera orden de ejecución.
-- [Auditoría de assets](docs/ASSET_AUDIT.md): procedencia, licencias y estado real de recursos.
-- [CI y validación](docs/CI.md): importación, pruebas y exportación.
+**Documento rector:** [Game Design Master](docs/GAME_DESIGN_MASTER.md).
 
-## Estado actual — base técnica previa al rediseño
+## Estado real del prototipo
 
-La rama de desarrollo contiene un prototipo arcade 2D funcional anterior a la nueva dirección:
-- Canvas horizontal 1280×720.
-- Pantalla de título y controles táctiles/escritorio.
-- Movimiento de nave mediante toque/arrastre.
-- Disparo automático, asteroides, colisiones, puntuación y tres vidas.
-- Reinicio tras game over.
-- Récord local persistente.
-- Sprites SVG originales de nave, asteroides, proyectil y explosión.
-- Ajustes Low, Medium, High, Ultra y Custom.
-- Configuración local en user://settings.cfg.
-- Renderizador Godot Compatibility.
-- Preset de exportación Android ARM64 y workflows de validación/exportación.
+La rama `development/stability-first-pass` contiene actualmente una primera versión jugable del concepto de asteroide protagonista:
 
-**Importante:** este prototipo anterior es la base técnica, no la versión jugable definitiva del concepto nuevo. El cambio de nave/shooter a asteroide protagonista todavía debe implementarse siguiendo los hitos del GDD. No interpretar las funciones del prototipo como funciones ya completadas del rediseño.
+- Asteroide irregular controlado en 360°.
+- Movimiento con aceleración, inercia, límite de velocidad y frenado.
+- Cámara `Camera2D` con suavizado que sigue al protagonista.
+- Fragmentos de silicato, metal, hielo y cristal.
+- Absorción de cuerpos menores, aumento de masa y radio.
+- Colisiones con cuerpos grandes, daño e invulnerabilidad temporal.
+- Cinco etapas visuales basadas en masa.
+- Campo estelar y resplandor nebular configurables.
+- Efectos de absorción limitados.
+- Récord de crecimiento persistente.
+- Controles táctiles y teclado.
+- Perfiles gráficos Low, Medium, High, Ultra y Custom.
+
+### Arquitectura de interfaz
+
+El HUD y los controles táctiles están separados del mundo:
+
+- `scenes/main.tscn` contiene el mundo `Node2D`, la escena `GameHUD` y el menú de configuración.
+- `scenes/ui/game_hud.tscn` monta un `Control` de pantalla completa dentro de un `CanvasLayer`.
+- El HUD, joystick y freno se dibujan en coordenadas de pantalla y no siguen a la `Camera2D`.
+- Los identificadores de toque del joystick y del freno se gestionan por separado para que soltar un dedo no cancele el otro control.
+- El menú de configuración se dibuja en una capa superior al HUD.
+
+Esta separación es la primera etapa de una arquitectura de UI más completa. El menú de pausa, accesibilidad avanzada y pantallas de expedición siguen pendientes.
+
+## Limitaciones conocidas
+
+- La lógica principal del mundo todavía está concentrada en `scripts/game.gd`; su refactorización debe ser gradual.
+- La pausa completa todavía no está implementada.
+- Las cinco etapas son umbrales de masa y cambios visuales básicos, no un árbol de evolución.
+- No hay todavía IA rival, sectores explorables, economía de mejoras ni progresión de expediciones.
+- El rendimiento real debe medirse en el Moto G71; los perfiles gráficos no constituyen por sí solos una prueba de FPS.
 
 ## Plataforma y exportación Android
 
 - Motor: Godot 4.3.
+- Renderizador: Compatibility / OpenGL.
 - ABI: arm64-v8a.
 - Orientación: horizontal.
-- Preset: Android ARM64.
-- Package ID provisional de pruebas: com.ulisesdaniel.asteroidsurvivor.
-- Firma debug únicamente; no hay keystore de publicación ni secretos de release en el repositorio.
+- Dispositivo de referencia: Motorola Moto G71.
+- Package ID de pruebas: `com.ulisesdaniel.asteroidsurvivor`.
+- Firma debug únicamente; no hay keystore de publicación en el repositorio.
 
-El workflow Android exporta y valida un APK debug como artefacto de GitHub Actions. Una validación headless exitosa no equivale a exportar un APK ni a probarlo en un dispositivo. El rendimiento real requiere pruebas en el Moto G71.
+El workflow Android exporta un APK debug. La importación headless, el smoke test, la exportación, la instalación y el rendimiento en dispositivo son niveles de validación diferentes.
 
-## Principios de producción
+## Documentación
 
-- Trabajar en development/stability-first-pass.
-- No modificar main ni hacer merge sin autorización expresa.
-- Implementar un hito por vez.
-- Preservar ajustes, guardado y CI mientras se reemplaza el gameplay.
-- Validar importación, smoke tests y exportación Android.
-- No declarar rendimiento o instalación real sin evidencia.
-- Auditar licencias y contenido real antes de integrar assets externos.
-- Priorizar calidad visual escalable y rendimiento móvil medido.
+- [Game Design Master](docs/GAME_DESIGN_MASTER.md): visión, bucle, gameplay, UX, arte, rendimiento y hitos.
+- [Directiva de desarrollo para IA](docs/AI_DEVELOPMENT_DIRECTIVE.md): roles, reglas de repositorio, ejecución y QA.
+- [Auditoría de assets](docs/ASSET_AUDIT.md): procedencia, licencias y estado real de recursos.
+- [CI y validación](docs/CI.md): importación, pruebas y exportación Android.
+
+## Reglas de desarrollo
+
+- Trabajar en `development/stability-first-pass`.
+- No modificar `main`, hacer merge ni abrir PR sin autorización expresa.
+- Implementar un lote verificable por vez.
+- Preservar gameplay, controles, ajustes y guardado.
+- No declarar rendimiento real sin benchmarks en el dispositivo objetivo.
+- Auditar licencias y contenido antes de integrar assets externos.
 
 ## Abrir el proyecto
 
 1. Abrir el proyecto en Godot 4.3.
 2. Importar recursos.
-3. Ejecutar la escena principal (F6) o el proyecto (F5).
+3. Ejecutar el proyecto con F5.
