@@ -23,7 +23,7 @@ jobs:
         env:
           GODOT_VERSION: "4.3"
         run: |
-          set -euxo pipefail
+          set -eux
           mkdir -p ~/.local/share/godot/export_templates ~/.config
           mv /root/.config/godot ~/.config/godot
           mv "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
@@ -38,7 +38,7 @@ jobs:
 
       - name: Export debug APK for ARM64
         run: |
-          set -euxo pipefail
+          set -eux
           mkdir -p build/android
           godot --headless --verbose --path . --export-debug "Android ARM64" "build/android/Asteroid-Survivor-debug-arm64.apk"
           test -s build/android/Asteroid-Survivor-debug-arm64.apk
