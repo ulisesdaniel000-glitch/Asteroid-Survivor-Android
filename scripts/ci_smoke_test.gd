@@ -18,6 +18,24 @@ func _run_smoke_test() -> void:
 	if not _expect(not game_root.game_started, "Game must open on the title screen."):
 		quit(1)
 		return
+	var start_touch := InputEventScreenTouch.new()
+	start_touch.pressed = true
+	start_touch.position = Vector2(640, 360)
+	game_root._unhandled_input(start_touch)
+	if not _expect(game_root.game_started, "Touch input must start the game from the title screen."):
+		quit(1)
+		return
+	var escape_key := InputEventKey.new()
+	escape_key.pressed = true
+	escape_key.keycode = KEY_ESCAPE
+	game_root._unhandled_input(escape_key)
+	if not _expect(game_root.settings_menu_open, "Escape must open the settings menu."):
+		quit(1)
+		return
+	game_root._unhandled_input(escape_key)
+	if not _expect(not game_root.settings_menu_open, "Escape must close the settings menu."):
+		quit(1)
+		return
 	if not _expect(game_root.has_method("_reset_game"), "Main scene must expose the game controller."):
 		quit(1)
 		return
