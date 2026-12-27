@@ -173,7 +173,8 @@ func _update_fragments(delta: float) -> void:
 		var fragment: Dictionary = fragments[i]
 		fragment.position += fragment.velocity * delta
 		fragment.rotation += fragment.spin * delta
-		var distance_squared := fragment.position.distance_squared_to(player_position)
+		var fragment_position: Vector2 = fragment.position
+		var distance_squared: float = fragment_position.distance_squared_to(player_position)
 		if distance_squared > FRAGMENT_DESPAWN_DISTANCE * FRAGMENT_DESPAWN_DISTANCE:
 			fragments.remove_at(i)
 			continue
@@ -437,7 +438,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			brake_active = false
 	elif event is InputEventScreenDrag and game_started and not game_over:
 		if joystick_active:
-			var drag := event.position - joystick_start_screen
+			var drag: Vector2 = event.position - joystick_start_screen
 			joystick_direction = drag.limit_length(62.0) / 62.0
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
