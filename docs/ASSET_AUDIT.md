@@ -16,7 +16,17 @@ This document tracks external asset candidates. A listing is not an approval to 
 - Decision: **CONDITIONAL CANDIDATE — NOT DOWNLOADED OR INTEGRATED**.
 - Required before approval: obtain the archive legitimately; inspect every folder and README/license; verify actual file count, dimensions, alpha, frame layout, duplicate x2/x4 variants, and animation metadata; preview sprites at native scale; import a small representative sample into Godot 4.3; measure texture memory and draw performance on Android.
 
-## Candidate B — Sci-fi Sounds (Kenney)
+## Candidate B — Pixel Shmup (Kenney)
+
+- Official page: https://kenney-assets.itch.io/pixel-shmup
+- Advertised contents: 128+ pixel-art sprites for shoot-'em-up games, including aircraft/spaceships, UI elements, tilesheets and separate sprites.
+- Advertised archive: `kenney_pixelshmup.zip`, 124 kB; the listing is name-your-own-price.
+- Advertised license: CC0 1.0 Universal; the creator listing explicitly allows commercial use without attribution.
+- Compatibility assessment: small archive and CC0 make it a strong low-risk candidate for a first import test. However, the listing describes a mixture of aircraft and space-shooter graphics; visual consistency with the current game's intended art direction and the actual sheet layout still need inspection.
+- Decision: **CONDITIONAL CANDIDATE — NOT DOWNLOADED OR INTEGRATED**.
+- Required before approval: obtain the archive from the official page; inspect its included license/readme, PNG dimensions, sprite separation and transparency; preview at native scale; test filtering and import settings in Godot 4.3.
+
+## Candidate C — Sci-fi Sounds (Kenney)
 
 - Official page: https://kenney.nl/assets/sci-fi-sounds
 - Advertised contents: 70 audio files.
