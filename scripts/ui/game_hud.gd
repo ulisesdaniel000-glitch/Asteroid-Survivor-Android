@@ -1,12 +1,13 @@
 extends Control
 
-## Screen-space HUD and touch input. This Control lives under a CanvasLayer,
-## so its drawing and hit areas are independent from the world Camera2D.
+## Screen-space HUD and menu. This Control lives under a CanvasLayer,
+## independent from the world Camera2D.
 
 signal joystick_changed(direction: Vector2)
 signal brake_changed(active: bool)
 signal start_requested
 signal restart_requested
+signal settings_requested
 
 const JOYSTICK_RADIUS := 62.0
 const JOYSTICK_KNOB_RADIUS := 23.0
@@ -28,11 +29,145 @@ var brake_active := false
 var mouse_joystick_active := false
 var mouse_brake_active := false
 
+var menu_panel: PanelContainer
+var new_expedition_button: Button
+var settings_button: Button
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
+	_build_main_menu()
+	_update_menu_visibility()
 	queue_redraw()
+
+func _build_main_menu() -> void:
+	menu_panel = PanelContainer.new()
+	menu_panel.name = "MainMenuPanel"
+	menu_panel.anchor_left = 0.045
+	menu_panel.anchor_top = 0.105
+	menu_panel.anchor_right = 0.49
+	menu_panel.anchor_bottom = 0.895
+	menu_panel.offset_left = 0.0
+	menu_panel.offset_top = 0.0
+	menu_panel.offset_right = 0.0
+	menu_panel.offset_bottom = 0.0
+	menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.008, 0.022, 0.052, 0.82)
+	panel_style.border_color = Color(0.18, 0.62, 0.92, 0.72)
+	panel_style.set_border_width_all(1)
+	panel_style.set_corner_radius_all(18)
+	panel_style.content_margin_left = 28.0
+	panel_style.content_margin_right = 28.0
+	panel_style.content_margin_top = 24.0
+	panel_style.content_margin_bottom = 24.0
+	menu_panel.add_theme_stylebox_override("panel", panel_style)
+	add_child(menu_panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 4)
+	margin.add_theme_constant_override("margin_right", 4)
+	margin.add_theme_constant_override("margin_top", 2)
+	margin.add_theme_constant_override("margin_bottom", 2)
+	menu_panel.add_child(margin)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 12)
+	margin.add_child(layout)
+
+	var eyebrow := Label.new()
+	eyebrow.text = "DEEP SPACE SURVIVAL PROGRAM  /  SECTOR 01"
+	eyebrow.add_theme_font_size_override("font_size", 11)
+	eyebrow.add_theme_color_override("font_color", Color(0.35, 0.78, 1.0))
+	layout.add_child(eyebrow)
+
+	var title := Label.new()
+	title.text = "ASTEROID\nSURVIVOR"
+	title.add_theme_font_size_override("font_size", 38)
+	title.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0))
+	title.add_theme_color_override("font_shadow_color", Color(0.08, 0.48, 0.82, 0.55))
+	title.add_theme_constant_override("shadow_offset_x", 1)
+	title.add_theme_constant_override("shadow_offset_y", 2)
+	layout.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "SURVIVE  •  EXPLORE  •  EVOLVE"
+	subtitle.add_theme_font_size_override("font_size", 14)
+	subtitle.add_theme_color_override("font_color", Color(0.38, 0.82, 1.0))
+	layout.add_child(subtitle)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = 10.0
+	layout.add_child(spacer)
+
+	var description := Label.new()
+	description.text = "Un fragmento. Un universo hostil.\nTu viaje para convertirte en un mundo comienza aqui."
+	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	description.add_theme_font_size_override("font_size", 15)
+	description.add_theme_color_override("font_color", Color(0.68, 0.79, 0.91))
+	layout.add_child(description)
+
+	var record_label := Label.new()
+	record_label.name = "RecordLabel"
+	record_label.text = "BEST GROWTH  000000"
+	record_label.add_theme_font_size_override("font_size", 13)
+	record_label.add_theme_color_override("font_color", Color(0.55, 0.72, 0.9))
+	layout.add_child(record_label)
+
+	var flexible_space := Control.new()
+	flexible_space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(flexible_space)
+
+	new_expedition_button = _make_menu_button("▶   NUEVA EXPEDICION", true)
+	new_expedition_button.name = "NewExpeditionButton"
+	new_expedition_button.pressed.connect(_on_new_expedition_pressed)
+	layout.add_child(new_expedition_button)
+
+	settings_button = _make_menu_button("⚙   AJUSTES", false)
+	settings_button.name = "SettingsButton"
+	settings_button.pressed.connect(_on_settings_pressed)
+	layout.add_child(settings_button)
+
+	var footer := Label.new()
+	footer.text = "ANDROID  •  OFFLINE EXPEDITION"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 10)
+	footer.add_theme_color_override("font_color", Color(0.35, 0.51, 0.68))
+	layout.add_child(footer)
+
+func _make_menu_button(caption: String, primary: bool) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0.0, 54.0 if primary else 46.0)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 17 if primary else 14)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.32, 0.52, 0.94) if primary else Color(0.045, 0.105, 0.18, 0.92)
+	normal.border_color = Color(0.25, 0.78, 1.0, 0.9) if primary else Color(0.22, 0.48, 0.68, 0.72)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(9)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.055, 0.43, 0.66, 1.0) if primary else Color(0.07, 0.17, 0.27, 1.0)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(0.02, 0.22, 0.36, 1.0)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_color_override("font_color", Color(0.91, 0.97, 1.0))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	return button
+
+func _on_new_expedition_pressed() -> void:
+	start_requested.emit()
+
+func _on_settings_pressed() -> void:
+	settings_requested.emit()
+
+func _update_menu_visibility() -> void:
+	if is_instance_valid(menu_panel):
+		menu_panel.visible = not game_started and not game_over
 
 func set_game_state(started: bool, is_over: bool, mass: float, stage: String, collected: int, integrity: float, current_score: int, record: int) -> void:
 	game_started = started
@@ -43,6 +178,11 @@ func set_game_state(started: bool, is_over: bool, mass: float, stage: String, co
 	player_integrity = clampf(integrity, 0.0, 100.0)
 	score = current_score
 	best_score = record
+	_update_menu_visibility()
+	if is_instance_valid(menu_panel):
+		var record_label := menu_panel.find_child("RecordLabel", true, false) as Label
+		if is_instance_valid(record_label):
+			record_label.text = "BEST GROWTH  %06d" % best_score
 	queue_redraw()
 
 func cancel_controls() -> void:
@@ -58,30 +198,26 @@ func cancel_controls() -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
-		_handle_screen_touch(touch)
+		_handle_screen_touch(event as InputEventScreenTouch)
 		accept_event()
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
-		if drag.index == joystick_touch_id:
+		if game_started and drag.index == joystick_touch_id:
 			_update_joystick(drag.position)
 			accept_event()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var mouse_button := event as InputEventMouseButton
-		_handle_mouse_button(mouse_button)
+		_handle_mouse_button(event as InputEventMouseButton)
 		accept_event()
 	elif event is InputEventMouseMotion and mouse_joystick_active:
-		var mouse_motion := event as InputEventMouseMotion
-		_update_joystick(mouse_motion.position)
+		_update_joystick((event as InputEventMouseMotion).position)
 		accept_event()
 
 func _handle_screen_touch(touch: InputEventScreenTouch) -> void:
+	if not game_started and not game_over:
+		return
 	if touch.pressed:
 		if game_over:
 			restart_requested.emit()
-			return
-		if not game_started:
-			start_requested.emit()
 			return
 		if touch.position.x >= size.x * 0.68:
 			if brake_touch_id == -1:
@@ -105,12 +241,11 @@ func _handle_screen_touch(touch: InputEventScreenTouch) -> void:
 	queue_redraw()
 
 func _handle_mouse_button(event: InputEventMouseButton) -> void:
+	if not game_started and not game_over:
+		return
 	if event.pressed:
 		if game_over:
 			restart_requested.emit()
-			return
-		if not game_started:
-			start_requested.emit()
 			return
 		if event.position.x >= size.x * 0.68:
 			mouse_brake_active = true
@@ -139,25 +274,12 @@ func _update_joystick(position: Vector2) -> void:
 
 func _draw() -> void:
 	if not game_started:
-		_draw_title_screen()
-	elif game_over:
+		return
+	if game_over:
 		_draw_game_over()
 	else:
 		_draw_hud()
 		_draw_touch_controls()
-
-func _draw_title_screen() -> void:
-	var panel_width := minf(size.x - 40.0, 700.0)
-	var panel_height := minf(size.y - 40.0, 430.0)
-	var panel := Rect2((size - Vector2(panel_width, panel_height)) * 0.5, Vector2(panel_width, panel_height))
-	draw_rect(panel, Color(0.012, 0.025, 0.055, 0.86))
-	draw_rect(panel, Color(0.20, 0.55, 0.82, 0.72), false, 2.0)
-	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 100.0), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_CENTER, size.x, 46, Color(0.78, 0.93, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 142.0), "SURVIVE  •  EXPLORE  •  EVOLVE", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(0.38, 0.76, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 250.0), "YOU ARE THE ASTEROID", HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color(0.86, 0.92, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 286.0), "ABSORB SMALLER FRAGMENTS TO GROW", HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(0.58, 0.72, 0.88))
-	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + panel.size.y - 82.0), "TAP TO BEGIN EXPEDITION", HORIZONTAL_ALIGNMENT_CENTER, size.x, 23, Color(0.35, 0.88, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + panel.size.y - 44.0), "BEST GROWTH  %06d" % best_score, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, Color(0.66, 0.78, 0.94))
 
 func _draw_hud() -> void:
 	var left_panel := Rect2(22.0, 18.0, 270.0, 154.0)
@@ -176,7 +298,6 @@ func _draw_touch_controls() -> void:
 	draw_circle(joystick_center, JOYSTICK_RADIUS, Color(0.22, 0.43, 0.62, 0.15))
 	draw_arc(joystick_center, JOYSTICK_RADIUS, 0.0, TAU, 36, Color(0.5, 0.76, 0.95, 0.48), 2.0)
 	draw_circle(joystick_center + joystick_direction * 38.0, JOYSTICK_KNOB_RADIUS, Color(0.48, 0.75, 0.94, 0.48))
-
 	var brake_center := Vector2(size.x - 124.0, size.y - 126.0)
 	draw_circle(brake_center, 48.0, Color(0.28, 0.48, 0.66, 0.18 if not brake_active else 0.44))
 	draw_arc(brake_center, 48.0, 0.0, TAU, 32, Color(0.58, 0.78, 0.94, 0.56), 2.0)
