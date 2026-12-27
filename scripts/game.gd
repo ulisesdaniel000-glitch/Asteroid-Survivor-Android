@@ -23,6 +23,15 @@ var fragments: Array[Dictionary] = []
 var absorption_effects: Array[Dictionary] = []
 var stars: Array[Vector3] = []
 
+# First playable sector encounters: a dangerous planetoid and one alien scout.
+var planet_position := Vector2.ZERO
+var planet_radius := 190.0
+var planet_active := false
+var planet_warning := false
+var alien_scout: Dictionary = {}
+var alien_spawn_timer := 22.0
+var alien_encounters := 0
+
 var score := 0
 var best_score := 0
 var collected_count := 0
@@ -79,6 +88,13 @@ func _reset_game(start_immediately: bool = true) -> void:
 	joystick_active = false
 	joystick_direction = Vector2.ZERO
 	brake_active = false
+	planet_position = player_position + Vector2(1450.0, -520.0)
+	planet_radius = 190.0
+	planet_active = true
+	planet_warning = false
+	alien_scout.clear()
+	alien_spawn_timer = 22.0
+	alien_encounters = 0
 	if is_instance_valid(camera):
 		camera.global_position = player_position
 		camera.reset_smoothing()
@@ -100,7 +116,9 @@ func _process(delta: float) -> void:
 		return
 
 	damage_timer = maxf(0.0, damage_timer - delta)
+	_update_planetary_encounter(delta)
 	_update_player_movement(delta)
+	_update_alien_encounter(delta)
 	if is_instance_valid(camera):
 		camera.global_position = player_position
 	_update_fragment_spawning(delta)
@@ -112,6 +130,7 @@ func _process(delta: float) -> void:
 
 func _update_player_movement(delta: float) -> void:
 	var direction := joystick_direction
+	_apply_planet_gravity(delta)
 	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
 		direction.x -= 1.0
 	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
@@ -271,6 +290,142 @@ func _update_stars(_delta: float) -> void:
 			star.y = player_position.y + randf_range(-1000.0, 1000.0)
 		stars[i] = star
 
+
+func _apply_planet_gravity(delta: float) -> void:
+	if not planet_active:
+		return
+	var offset := planet_position - player_position
+	var distance := offset.length()
+	if distance < planet_radius + player_radius + 8.0:
+		return
+	if distance > 760.0 or distance < 1.0:
+		return
+	var strength := clampf(52000.0 / maxf(distance * distance, 1.0), 0.0, 105.0)
+	player_velocity += offset / distance * strength * delta
+
+func _update_planetary_encounter(_delta: float) -> void:
+	if not planet_active:
+		planet_warning = false
+		return
+	var distance := player_position.distance_to(planet_position)
+	planet_warning = distance < planet_radius + player_radius + 190.0
+	if distance <= planet_radius + player_radius:
+		var impact_direction := (player_position - planet_position).normalized()
+		if impact_direction == Vector2.ZERO:
+			impact_direction = Vector2.UP
+		player_position = planet_position + impact_direction * (planet_radius + player_radius + 5.0)
+		player_velocity = impact_direction * maxf(player_velocity.length(), 170.0)
+		player_integrity = maxf(0.0, player_integrity - 58.0)
+		player_mass = maxf(1.0, player_mass * 0.78)
+		_refresh_player_shape()
+		damage_timer = DAMAGE_COOLDOWN
+		_spawn_absorption_effect(player_position, "crystal")
+		if player_integrity <= 0.0:
+			game_over = true
+			_record_best_score()
+
+func _update_alien_encounter(delta: float) -> void:
+	if game_over:
+		return
+	if alien_scout.is_empty():
+		alien_spawn_timer -= delta
+		if alien_spawn_timer <= 0.0 and alien_encounters < 3:
+			_spawn_alien_scout()
+		return
+
+	var scout_position: Vector2 = alien_scout.get("position", player_position + Vector2.RIGHT * 700.0)
+	var scout_velocity: Vector2 = alien_scout.get("velocity", Vector2.ZERO)
+	var state := str(alien_scout.get("state", "stalk"))
+	var timer := float(alien_scout.get("timer", 0.0)) - delta
+	match state:
+		"stalk":
+			var away := scout_position - player_position
+			var target := player_position + (away.normalized() * 235.0 if away.length_squared() > 1.0 else Vector2.RIGHT * 235.0)
+			scout_velocity = scout_velocity.move_toward((target - scout_position).normalized() * 115.0, 95.0 * delta)
+			scout_position += scout_velocity * delta
+			if timer <= 0.0:
+				state = "telegraph"
+				timer = 1.35
+				scout_velocity = Vector2.ZERO
+		"telegraph":
+			if timer <= 0.0:
+				state = "dash"
+				timer = 0.52
+				var attack_direction := (player_position - scout_position).normalized()
+				scout_velocity = attack_direction * 470.0
+		"dash":
+			scout_position += scout_velocity * delta
+			if scout_position.distance_to(player_position) < player_radius + 27.0 and damage_timer <= 0.0:
+				player_integrity = maxf(0.0, player_integrity - 17.0)
+				player_velocity += (player_position - scout_position).normalized() * 115.0
+				damage_timer = DAMAGE_COOLDOWN
+				state = "recover"
+				timer = 2.1
+			elif timer <= 0.0:
+				state = "recover"
+				timer = 2.1
+		"recover":
+			scout_velocity = scout_velocity.move_toward(Vector2.ZERO, 180.0 * delta)
+			scout_position += scout_velocity * delta
+			if timer <= 0.0:
+				alien_scout.clear()
+				alien_spawn_timer = randf_range(28.0, 38.0)
+				return
+	alien_scout["position"] = scout_position
+	alien_scout["velocity"] = scout_velocity
+	alien_scout["state"] = state
+	alien_scout["timer"] = timer
+	if player_integrity <= 0.0:
+		game_over = true
+		_record_best_score()
+
+func _spawn_alien_scout() -> void:
+	var direction := Vector2.RIGHT.rotated(randf_range(0.0, TAU))
+	alien_scout = {
+		"position": player_position + direction * 760.0,
+		"velocity": Vector2.ZERO,
+		"state": "stalk",
+		"timer": 4.0,
+		"rotation": 0.0
+	}
+	alien_encounters += 1
+
+func _draw_planetary_encounter() -> void:
+	if not planet_active:
+		return
+	var distance := player_position.distance_to(planet_position)
+	if distance > 1500.0:
+		return
+	var proximity := 1.0 - clampf((distance - planet_radius) / 1300.0, 0.0, 1.0)
+	draw_circle(planet_position, planet_radius + 20.0, Color(0.24, 0.49, 0.88, 0.10 + proximity * 0.12))
+	draw_circle(planet_position, planet_radius, Color(0.075, 0.16, 0.29, 1.0))
+	draw_circle(planet_position + Vector2(-planet_radius * 0.28, -planet_radius * 0.24), planet_radius * 0.76, Color(0.17, 0.34, 0.48, 0.86))
+	draw_circle(planet_position + Vector2(planet_radius * 0.42, planet_radius * 0.22), planet_radius * 0.58, Color(0.012, 0.035, 0.075, 0.72))
+	for i in range(7):
+		var crater_angle := float(i) * TAU / 7.0 + 0.3
+		var crater_pos := planet_position + Vector2.RIGHT.rotated(crater_angle) * randf_range(planet_radius * 0.25, planet_radius * 0.72)
+		draw_arc(crater_pos, randf_range(7.0, 18.0), 0.0, TAU, 18, Color(0.025, 0.055, 0.09, 0.52), 2.0)
+	draw_arc(planet_position, planet_radius + 8.0, -2.4, 1.5, 90, Color(0.35, 0.72, 1.0, 0.65), 3.0)
+	if planet_warning:
+		draw_arc(planet_position, planet_radius + player_radius + 55.0, 0.0, TAU, 64, Color(1.0, 0.47, 0.20, 0.7), 2.5)
+
+func _draw_alien_encounter() -> void:
+	if alien_scout.is_empty():
+		return
+	var position: Vector2 = alien_scout.get("position", Vector2.ZERO)
+	var state := str(alien_scout.get("state", "stalk"))
+	var angle := (player_position - position).angle()
+	draw_set_transform(position, angle, Vector2.ONE)
+	var body := PackedVector2Array([Vector2(24, 0), Vector2(4, -15), Vector2(-18, -11), Vector2(-10, 0), Vector2(-18, 11), Vector2(4, 15)])
+	draw_colored_polygon(body, Color(0.12, 0.72, 0.68, 0.98))
+	draw_polyline(PackedVector2Array([Vector2(24, 0), Vector2(4, -15), Vector2(-18, -11), Vector2(-10, 0), Vector2(-18, 11), Vector2(4, 15), Vector2(24, 0)]), Color(0.66, 1.0, 0.94, 0.95), 2.0, true)
+	draw_circle(Vector2(5, 0), 4.0, Color(0.92, 0.30, 0.18, 1.0))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if state == "telegraph":
+		var warning_radius := 42.0 + 9.0 * (1.35 - float(alien_scout.get("timer", 0.0)))
+		draw_arc(position, warning_radius, 0.0, TAU, 36, Color(1.0, 0.36, 0.18, 0.82), 3.0)
+		draw_line(position, player_position, Color(1.0, 0.42, 0.22, 0.42), 2.0)
+
 func _draw() -> void:
 	_draw_background()
 	if not game_started:
@@ -278,6 +433,8 @@ func _draw() -> void:
 		_draw_rock(title_rock_position, player_radius * 1.75, elapsed * 0.12, "silicate", player_shape, player_outline, true)
 		draw_string(ThemeDB.fallback_font, player_position + Vector2(310.0, 260.0), "UNEXPLORED FRONTIER  /  SECTOR 01", HORIZONTAL_ALIGNMENT_LEFT, 360.0, 13, Color(0.46, 0.76, 0.94, 0.72))
 		return
+	_draw_planetary_encounter()
+	_draw_alien_encounter()
 	_draw_fragments()
 	_draw_absorption_effects()
 	if not game_over:
