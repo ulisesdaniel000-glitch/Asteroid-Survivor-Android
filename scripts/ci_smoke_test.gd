@@ -42,6 +42,12 @@ func _run_smoke_test() -> void:
 	if not _expect(settings_canvas.layer > hud_canvas.layer, "Settings menu must render above the HUD."):
 		get_tree().quit(1)
 		return
+	if not _expect(hud_control.menu_panel != null and hud_control.new_expedition_button != null and hud_control.settings_button != null, "Main menu must expose dedicated New Expedition and Settings buttons."):
+		get_tree().quit(1)
+		return
+	if not _expect(hud_control.menu_panel.visible, "Main menu panel must be visible before an expedition starts."):
+		get_tree().quit(1)
+		return
 	if not _expect(game_root.camera is Camera2D, "World camera must be present."):
 		get_tree().quit(1)
 		return
@@ -53,7 +59,14 @@ func _run_smoke_test() -> void:
 	start_touch.pressed = true
 	start_touch.position = Vector2(640, 360)
 	hud_control.call("_handle_screen_touch", start_touch)
-	if not _expect(game_root.game_started, "Touch input must start an expedition."):
+	if not _expect(not game_root.game_started, "Tapping the decorative menu background must not start an expedition."):
+		get_tree().quit(1)
+		return
+	hud_control.new_expedition_button.pressed.emit()
+	if not _expect(game_root.game_started, "The dedicated New Expedition button must start an expedition."):
+		get_tree().quit(1)
+		return
+	if not _expect(not hud_control.menu_panel.visible, "The main menu must hide after starting an expedition."):
 		get_tree().quit(1)
 		return
 	if not _expect(game_root.fragments.size() >= 14, "Starting an expedition must populate nearby matter."):
