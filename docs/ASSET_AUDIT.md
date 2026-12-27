@@ -4,6 +4,16 @@ Last reviewed: 2026-12-27
 
 This document tracks external asset candidates. A listing is not an approval to ship: archive contents, individual files, technical properties and embedded license notices must be checked before integration.
 
+## Original project sprite set
+
+A first self-authored sprite set has now been added under `assets/sprites/`:
+- Player ship.
+- Three asteroid variants.
+- Blue projectile.
+- Four-frame explosion strip.
+
+These are editable SVG assets created for this repository, not downloaded from the external candidates below. They are integrated into the game controller, with nearest-neighbor texture filtering. Godot 4.3 import/runtime validation remains pending through the new headless workflow.
+
 ## Candidate A — Pixel Space Shooter (Riclmbr)
 
 - Official page: https://riclmbr.itch.io/pixel-space-shooter-153-animated-shmup-assets-pixel-art
@@ -56,4 +66,4 @@ This document tracks external asset candidates. A listing is not an approval to 
 | Pixel Shmup | CC0 confirmed on creator listing | Pending | Pending | Pending | Conditional |
 | Kenney Sci-fi Sounds | CC0 confirmed on official page | Pending | Pending | Pending | Pending |
 
-No external asset files have been added to the project as part of this audit.
+No third-party asset-pack files have been added. The original project-authored SVG sprites are tracked separately under `assets/sprites/`.
