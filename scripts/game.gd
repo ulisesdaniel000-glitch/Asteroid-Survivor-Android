@@ -79,6 +79,7 @@ func _ready() -> void:
 	hud.connect("restart_requested", Callable(self, "_on_hud_restart_requested"))
 	hud.connect("settings_requested", Callable(self, "_on_hud_settings_requested"))
 	hud.connect("upgrade_selected", Callable(self, "_on_upgrade_selected"))
+	hud.connect("pause_requested", Callable(self, "_on_hud_pause_requested"))
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	get_node("SettingsMenu").menu_visibility_changed.connect(_on_settings_menu_visibility_changed)
 	SettingsManager.settings_changed.connect(_on_graphics_settings_changed)
@@ -747,6 +748,10 @@ func _on_hud_restart_requested() -> void:
 
 func _on_hud_settings_requested() -> void:
 	if not game_started and not game_over:
+		get_node("SettingsMenu").call("_open_menu")
+
+func _on_hud_pause_requested() -> void:
+	if game_started and not game_over:
 		get_node("SettingsMenu").call("_open_menu")
 
 func _sync_hud() -> void:
