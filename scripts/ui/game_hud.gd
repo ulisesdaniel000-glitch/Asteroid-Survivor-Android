@@ -9,6 +9,7 @@ signal start_requested
 signal restart_requested
 signal settings_requested
 signal upgrade_selected(upgrade_id: String)
+signal pause_requested
 
 const JOYSTICK_RADIUS := 62.0
 const JOYSTICK_KNOB_RADIUS := 23.0
@@ -33,6 +34,7 @@ var mouse_brake_active := false
 var menu_panel: PanelContainer
 var new_expedition_button: Button
 var settings_button: Button
+var pause_button: Button
 var upgrade_panel: PanelContainer
 var upgrade_buttons_container: HBoxContainer
 var lifetime_expeditions := 0
@@ -46,6 +48,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	_build_main_menu()
+	_build_pause_button()
 	_build_upgrade_panel()
 	_update_menu_visibility()
 	queue_redraw()
@@ -144,6 +147,32 @@ func _build_main_menu() -> void:
 	footer.add_theme_font_size_override("font_size", 10)
 	footer.add_theme_color_override("font_color", Color(0.35, 0.51, 0.68))
 	layout.add_child(footer)
+
+func _build_pause_button() -> void:
+	pause_button = Button.new()
+	pause_button.name = "PauseButton"
+	pause_button.text = "Ⅱ"
+	pause_button.anchor_left = 1.0
+	pause_button.anchor_right = 1.0
+	pause_button.offset_left = -78.0
+	pause_button.offset_right = -24.0
+	pause_button.offset_top = 16.0
+	pause_button.offset_bottom = 66.0
+	pause_button.visible = false
+	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button.add_theme_font_size_override("font_size", 23)
+	pause_button.add_theme_color_override("font_color", Color(0.91, 0.97, 1.0))
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.012, 0.04, 0.075, 0.88)
+	style.border_color = Color(0.26, 0.65, 0.86, 0.78)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(10)
+	pause_button.add_theme_stylebox_override("normal", style)
+	pause_button.pressed.connect(_on_pause_pressed)
+	add_child(pause_button)
+
+func _on_pause_pressed() -> void:
+	pause_requested.emit()
 
 func _build_upgrade_panel() -> void:
 	upgrade_panel = PanelContainer.new()
@@ -266,6 +295,8 @@ func set_game_state(started: bool, is_over: bool, mass: float, stage: String, co
 	objective_progress = progress
 	objective_target = maxf(target, 0.01)
 	_update_menu_visibility()
+	if is_instance_valid(pause_button):
+		pause_button.visible = started and not is_over
 	if is_instance_valid(menu_panel):
 		var record_label := menu_panel.find_child("RecordLabel", true, false) as Label
 		if is_instance_valid(record_label):
@@ -378,7 +409,7 @@ func _draw_hud() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(38.0, 132.0), "MATTER  %03d" % collected_count, HORIZONTAL_ALIGNMENT_LEFT, 240.0, 14, Color(0.68, 0.78, 0.92))
 	draw_rect(Rect2(38.0, 145.0, 225.0, 7.0), Color(0.12, 0.18, 0.27, 0.95))
 	draw_rect(Rect2(38.0, 145.0, 225.0 * player_integrity / 100.0, 7.0), Color(0.28, 0.82, 0.72, 0.98))
-	draw_string(ThemeDB.fallback_font, Vector2(size.x - 225.0, 43.0), "BEST  %06d" % best_score, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, 17, Color(0.55, 0.70, 0.9))
+	draw_string(ThemeDB.fallback_font, Vector2(size.x - 330.0, 43.0), "BEST  %06d" % best_score, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, 17, Color(0.55, 0.70, 0.9))
 	var objective_rect := Rect2(size.x - 365.0, 58.0, 340.0, 74.0)
 	draw_rect(objective_rect, Color(0.008, 0.025, 0.055, 0.76))
 	draw_rect(objective_rect, Color(0.18, 0.55, 0.76, 0.48), false, 1.0)
