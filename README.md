@@ -24,6 +24,7 @@ A first functional graphics settings layer is now included:
 - Adjustable star-field density.
 - Optional detailed asteroid outlines, nebula glow and animated explosion effects.
 - 30 or 60 FPS cap.
+- Animated explosions can be disabled on the Low preset or manually.
 - Gameplay pauses while the settings overlay is open.
 
 The current presets are an initial control surface, not yet benchmark-certified quality tiers. More controls (particle density, lighting and audio) will be added as those systems are implemented.
@@ -40,7 +41,7 @@ The first sprite set is original project art stored as editable SVG files under 
 
 ## Automated validation
 
-GitHub Actions runs a Godot 4.3 headless import and smoke test on pushes and pull requests targeting `development/stability-first-pass`. The smoke test checks scene loading, settings-menu wiring, profile application and invalid-settings clamping. A green workflow run is required before treating the code as CI-verified; Android device performance still requires a real Moto G71 test.
+A GitHub Actions workflow is configured to run a Godot 4.3 headless import and smoke test on pushes and pull requests targeting `development/stability-first-pass`. The smoke test checks scene loading, settings-menu wiring, imported sprite dimensions, asteroid/effect creation, profile application and invalid-settings clamping. No successful workflow run has been observed yet, so the code is not marked CI-verified. Android device performance still requires a real Moto G71 test.
 
 ## Android target
 
