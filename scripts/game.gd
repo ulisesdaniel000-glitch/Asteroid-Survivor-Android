@@ -235,10 +235,10 @@ func _random_material() -> String:
 func _update_fragments(delta: float) -> void:
 	for i in range(fragments.size() - 1, -1, -1):
 		var fragment: Dictionary = fragments[i]
-		var to_player := player_position - fragment.position
-		var magnet_distance := to_player.length()
+		var to_player: Vector2 = player_position - Vector2(fragment.position)
+		var magnet_distance: float = to_player.length()
 		if magnet_strength > 0.0 and magnet_distance > 1.0 and magnet_distance < 290.0:
-			var pull := magnet_strength * (1.0 - magnet_distance / 290.0)
+			var pull: float = magnet_strength * (1.0 - magnet_distance / 290.0)
 			fragment.velocity += to_player / magnet_distance * pull * delta
 		fragment.position += fragment.velocity * delta
 		fragment.rotation += fragment.spin * delta
