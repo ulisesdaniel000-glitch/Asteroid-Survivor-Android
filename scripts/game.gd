@@ -87,10 +87,21 @@ func _process(delta: float) -> void:
 func _spawn_asteroid() -> void:
 	var radius := randf_range(18.0, 42.0)
 	var speed := randf_range(ASTEROID_MIN_SPEED, ASTEROID_MAX_SPEED) + minf(elapsed * 1.1, 100.0)
+	var vertex_count := randi_range(8, 11)
+	var asteroid_shape := PackedVector2Array()
+	var asteroid_outline := PackedVector2Array()
+	for i in range(vertex_count):
+		var angle := TAU * float(i) / float(vertex_count)
+		var point_radius := radius * randf_range(0.78, 1.12)
+		asteroid_shape.append(Vector2.RIGHT.rotated(angle) * point_radius)
+	asteroid_outline = asteroid_shape.duplicate()
+	asteroid_outline.append(asteroid_shape[0])
 	asteroids.append({
 		"position": Vector2(randf_range(45.0, WORLD_SIZE.x - 45.0), -radius - 8.0),
 		"velocity": Vector2(randf_range(-48.0, 48.0), speed),
 		"radius": radius,
+		"shape": asteroid_shape,
+		"outline": asteroid_outline,
 		"rotation": randf_range(0.0, TAU),
 		"spin": randf_range(-1.0, 1.0)
 	})
@@ -183,12 +194,10 @@ func _draw_player() -> void:
 
 func _draw_asteroids() -> void:
 	for rock in asteroids:
-		var p: Vector2 = rock.position
-		var r: float = rock.radius
-		draw_circle(p, r, Color(0.20, 0.25, 0.38))
-		draw_arc(p, r, 0, TAU, 28, Color(0.53, 0.63, 0.82), 2.0, true)
-		draw_circle(p + Vector2(-r * 0.25, -r * 0.18), r * 0.18, Color(0.35, 0.42, 0.57, 0.8))
-		draw_circle(p + Vector2(r * 0.3, r * 0.25), r * 0.11, Color(0.10, 0.14, 0.23))
+		draw_set_transform(rock.position, rock.rotation, Vector2.ONE)
+		draw_colored_polygon(rock.shape, Color(0.20, 0.25, 0.38))
+		draw_polyline(rock.outline, Color(0.58, 0.69, 0.88), 2.0, true)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_shots() -> void:
 	for shot in shots:
