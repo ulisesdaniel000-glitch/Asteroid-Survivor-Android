@@ -1,6 +1,8 @@
-# Continuous integration checks
+# Continuous integration and Android builds
 
-The `Godot 4.3 validation` workflow performs two checks on the development branch:
+## Godot validation
+
+The `Godot 4.3 validation` workflow performs two checks on pushes and pull requests targeting the development branch:
 
 1. Import the project headlessly with the Godot editor to parse project resources and GDScript files.
 2. Run `res://scenes/ci_smoke_test.tscn` as a normal project scene so the configured autoloads are initialized.
@@ -15,7 +17,7 @@ The smoke scene verifies:
 - Asteroid spawning assigns a texture.
 - Explosion effects are created and expire.
 - Best-score state survives a gameplay reset.
-- Low preset settings and invalid-setting clamps behave as expected.
+- Low and Custom profile behavior, plus invalid-setting clamps.
 
 Run the same checks locally from the repository root:
 
@@ -24,4 +26,15 @@ godot --headless --editor --path . --quit
 godot --headless --path . res://scenes/ci_smoke_test.tscn
 ```
 
-A passing headless check does not replace a visual playtest or an Android ARM64 export and performance test on the target phone.
+## Android ARM64 debug export
+
+The separate `Android ARM64 debug export` workflow:
+1. Uses the pinned `barichello/godot-ci:4.3` image, which provides the matching Godot 4.3 editor/export templates, Android SDK and JDK 17.
+2. Imports the project.
+3. Exports the `Android ARM64` preset as a debug APK using the container's temporary debug keystore.
+4. Checks that the APK is a valid ZIP and contains an ARM64 native library.
+5. Uploads `Asteroid-Survivor-debug-arm64.apk` as the `Asteroid-Survivor-Android-ARM64-debug` workflow artifact for 14 days.
+
+The Android preset intentionally enables only `arm64-v8a`, matching the target Moto G71. The package ID `com.ulisesdaniel.asteroidsurvivor` is provisional for internal testing. The debug keystore is ephemeral and is not a release signing key.
+
+A successful headless validation is not proof of a successful Android build. The Android workflow must complete successfully and upload the APK. Even then, installation and performance must still be tested on the physical Moto G71. Release signing and Play Store publication are separate tasks.
