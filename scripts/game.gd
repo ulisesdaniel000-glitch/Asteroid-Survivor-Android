@@ -44,7 +44,9 @@ var magnet_strength := 0.0
 var damage_reduction := 0.0
 var run_finished := false
 var total_expeditions := 0
+var total_protoplanets := 0
 var lifetime_absorbed := 0
+var expedition_victory := false
 var upgrade_history: Array[String] = []
 
 var score := 0
@@ -90,6 +92,7 @@ func _ready() -> void:
 func _reset_game(start_immediately: bool = true) -> void:
 	game_started = start_immediately
 	game_over = false
+	expedition_victory = false
 	player_position = Vector2.ZERO
 	player_velocity = Vector2.ZERO
 	player_mass = 1.0
@@ -274,6 +277,9 @@ func _absorb_fragment(index: int) -> void:
 	_spawn_absorption_effect(fragment.position, str(fragment.material))
 	fragments.remove_at(index)
 	_refresh_player_shape()
+	if player_mass >= 30.0 and not game_over:
+		expedition_victory = true
+		game_over = true
 	if score > best_score:
 		best_score = score
 	queue_redraw()
@@ -698,9 +704,11 @@ func _finish_expedition() -> void:
 		return
 	run_finished = true
 	total_expeditions += 1
+	if expedition_victory:
+		total_protoplanets += 1
 	_record_best_score()
 	if is_instance_valid(hud):
-		hud.call("set_lifetime_stats", total_expeditions, lifetime_absorbed)
+		hud.call("set_lifetime_stats", total_expeditions, lifetime_absorbed, total_protoplanets)
 
 func _evolution_stage() -> String:
 	if player_mass < 2.5:
@@ -729,6 +737,7 @@ func _load_best_score() -> void:
 	if config.load("user://progression.cfg") == OK:
 		best_score = maxi(0, int(config.get_value("progression", "best_score", 0)))
 		total_expeditions = maxi(0, int(config.get_value("progression", "total_expeditions", 0)))
+		total_protoplanets = maxi(0, int(config.get_value("progression", "total_protoplanets", 0)))
 		lifetime_absorbed = maxi(0, int(config.get_value("progression", "lifetime_absorbed", 0)))
 
 func _record_best_score(persist: bool = true) -> void:
@@ -739,6 +748,7 @@ func _record_best_score(persist: bool = true) -> void:
 	var config := ConfigFile.new()
 	config.set_value("progression", "best_score", best_score)
 	config.set_value("progression", "total_expeditions", total_expeditions)
+	config.set_value("progression", "total_protoplanets", total_protoplanets)
 	config.set_value("progression", "lifetime_absorbed", lifetime_absorbed)
 	var error := config.save("user://progression.cfg")
 	if error != OK:
@@ -789,7 +799,7 @@ func _on_hud_pause_requested() -> void:
 func _sync_hud() -> void:
 	if not is_instance_valid(hud):
 		return
-	hud.call("set_game_state", game_started, game_over, player_mass, _evolution_stage(), collected_count, player_integrity, score, best_score, _objective_title(), objective_progress, objective_target)
+	hud.call("set_game_state", game_started, game_over, player_mass, _evolution_stage(), collected_count, player_integrity, score, best_score, _objective_title(), objective_progress, objective_target, expedition_victory)
 	hud.call("set_lifetime_stats", total_expeditions, lifetime_absorbed)
 
 func _on_viewport_resized() -> void:
