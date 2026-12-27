@@ -32,6 +32,21 @@ var alien_scout: Dictionary = {}
 var alien_spawn_timer := 22.0
 var alien_encounters := 0
 
+# Expedition objectives and selectable mid-run upgrades.
+var awaiting_upgrade := false
+var objective_type := "harvest"
+var objective_progress := 0.0
+var objective_target := 6.0
+var objectives_completed := 0
+var acceleration_multiplier := 1.0
+var absorption_multiplier := 1.0
+var magnet_strength := 0.0
+var damage_reduction := 0.0
+var run_finished := false
+var total_expeditions := 0
+var lifetime_absorbed := 0
+var upgrade_history: Array[String] = []
+
 var score := 0
 var best_score := 0
 var collected_count := 0
@@ -63,6 +78,7 @@ func _ready() -> void:
 	hud.connect("start_requested", Callable(self, "_on_hud_start_requested"))
 	hud.connect("restart_requested", Callable(self, "_on_hud_restart_requested"))
 	hud.connect("settings_requested", Callable(self, "_on_hud_settings_requested"))
+	hud.connect("upgrade_selected", Callable(self, "_on_upgrade_selected"))
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	get_node("SettingsMenu").menu_visibility_changed.connect(_on_settings_menu_visibility_changed)
 	SettingsManager.settings_changed.connect(_on_graphics_settings_changed)
@@ -77,6 +93,17 @@ func _reset_game(start_immediately: bool = true) -> void:
 	player_velocity = Vector2.ZERO
 	player_mass = 1.0
 	player_integrity = 100.0
+	awaiting_upgrade = false
+	objective_type = "harvest"
+	objective_progress = 0.0
+	objective_target = 6.0
+	objectives_completed = 0
+	acceleration_multiplier = 1.0
+	absorption_multiplier = 1.0
+	magnet_strength = 0.0
+	damage_reduction = 0.0
+	run_finished = false
+	upgrade_history.clear()
 	_refresh_player_shape()
 	fragments.clear()
 	absorption_effects.clear()
@@ -105,7 +132,7 @@ func _reset_game(start_immediately: bool = true) -> void:
 	_sync_hud()
 
 func _process(delta: float) -> void:
-	if settings_menu_open or game_over:
+	if settings_menu_open or game_over or awaiting_upgrade:
 		_sync_hud()
 		return
 	elapsed += delta
@@ -124,7 +151,10 @@ func _process(delta: float) -> void:
 	_update_fragment_spawning(delta)
 	_update_fragments(delta)
 	_update_absorption_effects(delta)
+	_update_objective(delta)
 	_update_stars(delta)
+	if game_over:
+		_finish_expedition()
 	queue_redraw()
 	_sync_hud()
 
@@ -143,8 +173,8 @@ func _update_player_movement(delta: float) -> void:
 		direction = direction.normalized()
 
 	var mass_factor := pow(maxf(player_mass, 1.0), 0.12)
-	var acceleration := BASE_ACCELERATION / mass_factor
-	var maximum_speed := BASE_MAX_SPEED / pow(maxf(player_mass, 1.0), 0.07)
+	var acceleration := BASE_ACCELERATION * acceleration_multiplier / mass_factor
+	var maximum_speed := BASE_MAX_SPEED * (1.0 + (acceleration_multiplier - 1.0) * 0.35) / pow(maxf(player_mass, 1.0), 0.07)
 	if direction.length_squared() > 0.001:
 		player_velocity += direction * acceleration * delta
 	else:
@@ -201,6 +231,11 @@ func _random_material() -> String:
 func _update_fragments(delta: float) -> void:
 	for i in range(fragments.size() - 1, -1, -1):
 		var fragment: Dictionary = fragments[i]
+		var to_player := player_position - fragment.position
+		var magnet_distance := to_player.length()
+		if magnet_strength > 0.0 and magnet_distance > 1.0 and magnet_distance < 290.0:
+			var pull := magnet_strength * (1.0 - magnet_distance / 290.0)
+			fragment.velocity += to_player / magnet_distance * pull * delta
 		fragment.position += fragment.velocity * delta
 		fragment.rotation += fragment.spin * delta
 		var fragment_position: Vector2 = fragment.position
@@ -212,6 +247,8 @@ func _update_fragments(delta: float) -> void:
 		if distance_squared <= contact_distance * contact_distance:
 			if _can_absorb_fragment(float(fragment.radius)):
 				_absorb_fragment(i)
+				if awaiting_upgrade:
+					return
 				continue
 			elif damage_timer <= 0.0:
 				_apply_collision_damage(fragment)
@@ -225,9 +262,14 @@ func _absorb_fragment(index: int) -> void:
 	if index < 0 or index >= fragments.size():
 		return
 	var fragment: Dictionary = fragments[index]
-	player_mass += float(fragment.mass)
+	player_mass += float(fragment.mass) * absorption_multiplier
 	collected_count += 1
-	score += int(round(float(fragment.mass) * 100.0))
+	lifetime_absorbed += 1
+	score += int(round(float(fragment.mass) * absorption_multiplier * 100.0))
+	if objective_type == "harvest":
+		objective_progress += 1.0
+		if objective_progress >= objective_target:
+			_complete_objective()
 	_spawn_absorption_effect(fragment.position, str(fragment.material))
 	fragments.remove_at(index)
 	_refresh_player_shape()
@@ -239,7 +281,7 @@ func _apply_collision_damage(fragment: Dictionary) -> void:
 	var fragment_position: Vector2 = fragment.position
 	var fragment_radius := float(fragment.radius)
 	var severity := clampf(fragment_radius / maxf(player_radius, 1.0), 0.7, 1.8)
-	var damage := 12.0 * severity
+	var damage := 12.0 * severity * (1.0 - damage_reduction)
 	player_integrity = maxf(0.0, player_integrity - damage)
 	damage_timer = DAMAGE_COOLDOWN
 	var impact_direction := (player_position - fragment_position).normalized()
@@ -315,7 +357,7 @@ func _update_planetary_encounter(_delta: float) -> void:
 			impact_direction = Vector2.UP
 		player_position = planet_position + impact_direction * (planet_radius + player_radius + 5.0)
 		player_velocity = impact_direction * maxf(player_velocity.length(), 170.0)
-		player_integrity = maxf(0.0, player_integrity - 58.0)
+		player_integrity = maxf(0.0, player_integrity - 58.0 * (1.0 - damage_reduction))
 		player_mass = maxf(1.0, player_mass * 0.78)
 		_refresh_player_shape()
 		damage_timer = DAMAGE_COOLDOWN
@@ -351,12 +393,12 @@ func _update_alien_encounter(delta: float) -> void:
 			if timer <= 0.0:
 				state = "dash"
 				timer = 0.52
-				var attack_direction := (player_position - scout_position).normalized()
+					scout_velocity = attack_direction * 470.0
 				scout_velocity = attack_direction * 470.0
 		"dash":
 			scout_position += scout_velocity * delta
 			if scout_position.distance_to(player_position) < player_radius + 27.0 and damage_timer <= 0.0:
-				player_integrity = maxf(0.0, player_integrity - 17.0)
+				player_integrity = maxf(0.0, player_integrity - 17.0 * (1.0 - damage_reduction))
 				player_velocity += (player_position - scout_position).normalized() * 115.0
 				damage_timer = DAMAGE_COOLDOWN
 				state = "recover"
@@ -538,6 +580,95 @@ func _draw_absorption_effects() -> void:
 		var color := _material_color(str(effect.material))
 		draw_arc(effect.position, radius, 0.0, TAU, 24, Color(color.r, color.g, color.b, 1.0 - progress), 2.0)
 
+func _objective_title() -> String:
+	match objective_type:
+		"survive":
+			return "SOBREVIVE EN EL CINTURON"
+		"orbit":
+			return "SONDEA EL PLANETA"
+		_:
+			return "RECOLECTA MATERIA"
+
+func _update_objective(delta: float) -> void:
+	if awaiting_upgrade or game_over:
+		return
+	if objective_type == "survive":
+		objective_progress = minf(objective_target, objective_progress + delta)
+		if objective_progress >= objective_target:
+			_complete_objective()
+	elif objective_type == "orbit" and planet_active:
+		var distance := player_position.distance_to(planet_position)
+		if distance < planet_radius + player_radius + 240.0 and distance > planet_radius + player_radius + 35.0:
+			objective_progress = minf(objective_target, objective_progress + delta)
+			if objective_progress >= objective_target:
+				_complete_objective()
+
+func _complete_objective() -> void:
+	if awaiting_upgrade or game_over:
+		return
+	objectives_completed += 1
+	score += 250 + objectives_completed * 75
+	awaiting_upgrade = true
+	_record_best_score()
+	if is_instance_valid(hud):
+		hud.call("show_upgrade_offer", _build_upgrade_choices())
+	_sync_hud()
+
+func _build_upgrade_choices() -> Array[Dictionary]:
+	var pool: Array[Dictionary] = [
+		{"id": "magnet", "name": "NUCLEO MAGNETICO", "description": "Atrae fragmentos cercanos hacia tu orbita."},
+		{"id": "thrusters", "name": "PROPULSION IONICA", "description": "Aumenta aceleracion y velocidad maxima."},
+		{"id": "harvester", "name": "COSECHADORA", "description": "Cada fragmento aporta un 25% mas de masa."},
+		{"id": "hull", "name": "BLINDAJE REFORZADO", "description": "Reduce daño recibido y repara 25 puntos."},
+		{"id": "reactor", "name": "REACTOR DE FUSION", "description": "Repara 45 puntos de integridad."}
+	]
+	pool.shuffle()
+	var result: Array[Dictionary] = []
+	for i in range(3):
+		result.append(pool[i])
+	return result
+
+func _apply_upgrade(upgrade_id: String) -> void:
+	match upgrade_id:
+		"magnet":
+			magnet_strength += 105.0
+		"thrusters":
+			acceleration_multiplier += 0.18
+		"harvester":
+			absorption_multiplier += 0.25
+		"hull":
+			damage_reduction = minf(0.48, damage_reduction + 0.12)
+			player_integrity = minf(100.0, player_integrity + 25.0)
+		"reactor":
+			player_integrity = minf(100.0, player_integrity + 45.0)
+	upgrade_history.append(upgrade_id)
+	objective_type = ["harvest", "survive", "orbit"][objectives_completed % 3]
+	objective_progress = 0.0
+	match objective_type:
+		"survive":
+			objective_target = 45.0 + float(objectives_completed / 3) * 8.0
+		"orbit":
+			objective_target = 12.0 + float(objectives_completed / 3) * 2.0
+		_:
+			objective_target = 6.0 + float(mini(objectives_completed / 3, 5)) * 2.0
+	awaiting_upgrade = false
+	_sync_hud()
+	queue_redraw()
+
+func _on_upgrade_selected(upgrade_id: String) -> void:
+	if not awaiting_upgrade:
+		return
+	_apply_upgrade(upgrade_id)
+
+func _finish_expedition() -> void:
+	if run_finished:
+		return
+	run_finished = true
+	total_expeditions += 1
+	_record_best_score()
+	if is_instance_valid(hud):
+		hud.call("set_lifetime_stats", total_expeditions, lifetime_absorbed)
+
 func _evolution_stage() -> String:
 	if player_mass < 2.5:
 		return "STAGE 01  •  FRAGMENT"
@@ -564,15 +695,18 @@ func _load_best_score() -> void:
 	var config := ConfigFile.new()
 	if config.load("user://progression.cfg") == OK:
 		best_score = maxi(0, int(config.get_value("progression", "best_score", 0)))
+		total_expeditions = maxi(0, int(config.get_value("progression", "total_expeditions", 0)))
+		lifetime_absorbed = maxi(0, int(config.get_value("progression", "lifetime_absorbed", 0)))
 
 func _record_best_score(persist: bool = true) -> void:
-	if score <= best_score:
-		return
-	best_score = score
+	if score > best_score:
+		best_score = score
 	if not persist:
 		return
 	var config := ConfigFile.new()
 	config.set_value("progression", "best_score", best_score)
+	config.set_value("progression", "total_expeditions", total_expeditions)
+	config.set_value("progression", "lifetime_absorbed", lifetime_absorbed)
 	var error := config.save("user://progression.cfg")
 	if error != OK:
 		push_warning("Could not save best growth score. Error code: %s" % error)
@@ -618,7 +752,7 @@ func _on_hud_settings_requested() -> void:
 func _sync_hud() -> void:
 	if not is_instance_valid(hud):
 		return
-	hud.call("set_game_state", game_started, game_over, player_mass, _evolution_stage(), collected_count, player_integrity, score, best_score)
+	hud.call("set_game_state", game_started, game_over, player_mass, _evolution_stage(), collected_count, player_integrity, score, best_score, _objective_title(), objective_progress, objective_target)
 
 func _on_viewport_resized() -> void:
 	queue_redraw()
