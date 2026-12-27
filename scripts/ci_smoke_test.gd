@@ -15,6 +15,9 @@ func _run_smoke_test() -> void:
 	get_root().add_child(game_root)
 	await process_frame
 
+	if not _expect(not game_root.game_started, "Game must open on the title screen."):
+		quit(1)
+		return
 	if not _expect(game_root.has_method("_reset_game"), "Main scene must expose the game controller."):
 		quit(1)
 		return
