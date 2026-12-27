@@ -1,0 +1,227 @@
+extends Node2D
+
+## Asset-free first playable foundation for Asteroid Survivor.
+## Designed around a landscape 1280x720 canvas and mobile-friendly input.
+
+const WORLD_SIZE := Vector2(1280.0, 720.0)
+const PLAYER_SPEED := 430.0
+const SHOT_INTERVAL := 0.34
+const ASTEROID_MIN_SPEED := 75.0
+const ASTEROID_MAX_SPEED := 155.0
+
+var player_position := Vector2(640.0, 570.0)
+var target_position := Vector2(640.0, 570.0)
+var asteroids: Array[Dictionary] = []
+var shots: Array[Dictionary] = []
+var stars: Array[Vector3] = []
+var score := 0
+var lives := 3
+var elapsed := 0.0
+var shot_timer := 0.0
+var spawn_timer := 0.0
+var game_over := false
+var touch_active := false
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_on_viewport_resized)
+	for i in range(110):
+		stars.append(Vector3(randf_range(0.0, WORLD_SIZE.x), randf_range(0.0, WORLD_SIZE.y), randf_range(0.5, 2.2)))
+	_reset_game()
+
+func _reset_game() -> void:
+	player_position = Vector2(WORLD_SIZE.x * 0.5, WORLD_SIZE.y * 0.78)
+	target_position = player_position
+	asteroids.clear()
+	shots.clear()
+	score = 0
+	lives = 3
+	elapsed = 0.0
+	shot_timer = 0.0
+	spawn_timer = 0.7
+	game_over = false
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	if game_over:
+		queue_redraw()
+		return
+
+	elapsed += delta
+	var direction := Vector2.ZERO
+	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
+		direction.x -= 1.0
+	if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D):
+		direction.x += 1.0
+	if Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W):
+		direction.y -= 1.0
+	if Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
+		direction.y += 1.0
+
+	if direction.length_squared() > 0.0:
+		player_position += direction.normalized() * PLAYER_SPEED * delta
+	elif touch_active:
+		player_position = player_position.move_toward(target_position, PLAYER_SPEED * delta)
+
+	player_position.x = clampf(player_position.x, 34.0, WORLD_SIZE.x - 34.0)
+	player_position.y = clampf(player_position.y, 80.0, WORLD_SIZE.y - 38.0)
+
+	shot_timer -= delta
+	if shot_timer <= 0.0:
+		shots.append({"position": player_position + Vector2(0, -28), "speed": 720.0})
+		shot_timer = SHOT_INTERVAL
+
+	spawn_timer -= delta
+	if spawn_timer <= 0.0:
+		_spawn_asteroid()
+		spawn_timer = maxf(0.38, 1.05 - elapsed * 0.008)
+
+	_update_shots(delta)
+	_update_asteroids(delta)
+	_update_stars(delta)
+	queue_redraw()
+
+func _spawn_asteroid() -> void:
+	var radius := randf_range(18.0, 42.0)
+	var speed := randf_range(ASTEROID_MIN_SPEED, ASTEROID_MAX_SPEED) + minf(elapsed * 1.1, 100.0)
+	asteroids.append({
+		"position": Vector2(randf_range(45.0, WORLD_SIZE.x - 45.0), -radius - 8.0),
+		"velocity": Vector2(randf_range(-48.0, 48.0), speed),
+		"radius": radius,
+		"rotation": randf_range(0.0, TAU),
+		"spin": randf_range(-1.0, 1.0)
+	})
+
+func _update_shots(delta: float) -> void:
+	for i in range(shots.size() - 1, -1, -1):
+		var shot: Dictionary = shots[i]
+		shot.position.y -= shot.speed * delta
+		var destroyed := false
+		if shot.position.y < -20.0:
+			destroyed = true
+		else:
+			for j in range(asteroids.size() - 1, -1, -1):
+				var rock: Dictionary = asteroids[j]
+				if shot.position.distance_to(rock.position) < rock.radius + 5.0:
+					score += int(100.0 + rock.radius)
+					asteroids.remove_at(j)
+					destroyed = true
+					break
+		if destroyed:
+			shots.remove_at(i)
+		else:
+			shots[i] = shot
+
+func _update_asteroids(delta: float) -> void:
+	for i in range(asteroids.size() - 1, -1, -1):
+		var rock: Dictionary = asteroids[i]
+		rock.position += rock.velocity * delta
+		rock.rotation += rock.spin * delta
+		if rock.position.y > WORLD_SIZE.y + rock.radius:
+			asteroids.remove_at(i)
+			continue
+		if rock.position.distance_to(player_position) < rock.radius + 20.0:
+			asteroids.remove_at(i)
+			lives -= 1
+			if lives <= 0:
+				game_over = true
+		asteroids[i if i < asteroids.size() else 0] = rock if i < asteroids.size() else {}
+			if game_over:
+				break
+		else:
+			asteroids[i] = rock
+
+func _update_stars(delta: float) -> void:
+	for i in range(stars.size()):
+		var star: Vector3 = stars[i]
+		star.y += (18.0 + star.z * 22.0) * delta
+		if star.y > WORLD_SIZE.y:
+			star.y = 0.0
+			star.x = randf_range(0.0, WORLD_SIZE.x)
+		stars[i] = star
+
+func _draw() -> void:
+	_draw_background()
+	_draw_asteroids()
+	_draw_shots()
+	if not game_over:
+		_draw_player()
+	_draw_hud()
+	if game_over:
+		_draw_game_over()
+
+func _draw_background() -> void:
+	draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color(0.012, 0.018, 0.045))
+	for star_data in stars:
+		var p := Vector2(star_data.x, star_data.y)
+		draw_circle(p, star_data.z, Color(0.55, 0.72, 1.0, 0.25 + star_data.z * 0.18))
+	# Subtle horizon glow
+	draw_circle(Vector2(640, 760), 420, Color(0.08, 0.12, 0.34, 0.12))
+
+func _draw_player() -> void:
+	var ship := PackedVector2Array([
+		player_position + Vector2(0, -27),
+		player_position + Vector2(21, 20),
+		player_position + Vector2(0, 12),
+		player_position + Vector2(-21, 20)
+	])
+	draw_colored_polygon(ship, Color(0.28, 0.82, 1.0))
+	draw_polyline(PackedVector2Array([ship[0], ship[1], ship[2], ship[3], ship[0]]), Color(0.82, 0.96, 1.0), 2.0, true)
+	draw_colored_polygon(PackedVector2Array([
+		player_position + Vector2(-7, 19),
+		player_position + Vector2(0, 39 + randf_range(0, 5)),
+		player_position + Vector2(7, 19)
+	]), Color(1.0, 0.48, 0.16, 0.8))
+
+func _draw_asteroids() -> void:
+	for rock in asteroids:
+		var p: Vector2 = rock.position
+		var r: float = rock.radius
+		draw_circle(p, r, Color(0.20, 0.25, 0.38))
+		draw_arc(p, r, 0, TAU, 28, Color(0.53, 0.63, 0.82), 2.0, true)
+		draw_circle(p + Vector2(-r * 0.25, -r * 0.18), r * 0.18, Color(0.35, 0.42, 0.57, 0.8))
+		draw_circle(p + Vector2(r * 0.3, r * 0.25), r * 0.11, Color(0.10, 0.14, 0.23))
+
+func _draw_shots() -> void:
+	for shot in shots:
+		draw_line(shot.position + Vector2(0, 10), shot.position + Vector2(0, -10), Color(0.25, 0.85, 1.0, 0.25), 7.0, true)
+		draw_line(shot.position + Vector2(0, 7), shot.position + Vector2(0, -8), Color(0.78, 0.97, 1.0), 3.0, true)
+
+func _draw_hud() -> void:
+	draw_string(ThemeDB.fallback_font, Vector2(38, 52), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.72, 0.86, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(38, 88), "SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(0.95, 0.98, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(WORLD_SIZE.x - 155, 52), "HULL  " + "◆ ".repeat(lives), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.35, 0.85, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(38, WORLD_SIZE.y - 22), "DRAG TO PILOT  •  AUTO FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.42, 0.56, 0.75, 0.8))
+
+func _draw_game_over() -> void:
+	draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color(0.01, 0.015, 0.04, 0.78))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 310), "SHIP DESTROYED", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 42, Color(0.85, 0.94, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 365), "FINAL SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 23, Color(0.35, 0.82, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 435), "TAP TO RESTART", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 20, Color(1.0, 1.0, 1.0))
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if game_over:
+				_reset_game()
+			else:
+				touch_active = true
+				target_position = _screen_to_world(event.position)
+		else:
+			touch_active = false
+	elif event is InputEventScreenDrag:
+		touch_active = true
+		target_position = _screen_to_world(event.position)
+	elif event is InputEventMouseButton and event.pressed:
+		if game_over:
+			_reset_game()
+		else:
+			touch_active = true
+			target_position = _screen_to_world(event.position)
+	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		target_position = _screen_to_world(event.position)
+
+func _screen_to_world(screen_position: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform().affine_inverse() * screen_position
+
+func _on_viewport_resized() -> void:
+	queue_redraw()
