@@ -34,6 +34,7 @@ var shot_timer := 0.0
 var spawn_timer := 0.0
 var invulnerability_timer := 0.0
 var game_over := false
+var game_started := false
 var touch_active := false
 var settings_menu_open := false
 
@@ -44,9 +45,10 @@ func _ready() -> void:
 	SettingsManager.settings_changed.connect(_on_graphics_settings_changed)
 	_sync_graphics_settings()
 	_load_best_score()
-	_reset_game()
+	_reset_game(false)
 
-func _reset_game() -> void:
+func _reset_game(start_immediately: bool = true) -> void:
+	game_started = start_immediately
 	player_position = Vector2(WORLD_SIZE.x * 0.5, WORLD_SIZE.y * 0.78)
 	target_position = player_position
 	asteroids.clear()
@@ -64,6 +66,12 @@ func _reset_game() -> void:
 
 func _process(delta: float) -> void:
 	if game_over or settings_menu_open:
+		return
+
+	if not game_started:
+		elapsed += delta
+		_update_stars(delta)
+		queue_redraw()
 		return
 
 	elapsed += delta
@@ -196,6 +204,9 @@ func _update_stars(delta: float) -> void:
 
 func _draw() -> void:
 	_draw_background()
+	if not game_started:
+		_draw_title_screen()
+		return
 	_draw_asteroids()
 	_draw_explosions()
 	_draw_shots()
@@ -204,6 +215,18 @@ func _draw() -> void:
 	_draw_hud()
 	if game_over:
 		_draw_game_over()
+
+func _draw_title_screen() -> void:
+	var idle_position := player_position
+	player_position = Vector2(WORLD_SIZE.x * 0.5, WORLD_SIZE.y * 0.68)
+	_draw_player()
+	player_position = idle_position
+	draw_string(ThemeDB.fallback_font, Vector2(0, 190), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 48, Color(0.78, 0.93, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 232), "DEEP SPACE DEFENSE", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 18, Color(0.34, 0.72, 0.95))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 330), "SURVIVE THE ASTEROID FIELD", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 20, Color(0.8, 0.88, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 370), "MOVE: TOUCH & DRAG  •  AUTO FIRE", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 16, Color(0.52, 0.67, 0.84))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 455), "TAP TO START", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 26, Color(0.35, 0.88, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 500), "BEST SCORE  %06d" % best_score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 18, Color(0.66, 0.78, 0.94))
 
 func _draw_background() -> void:
 	draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color(0.012, 0.018, 0.045))
@@ -281,29 +304,53 @@ func _record_best_score(persist: bool = true) -> void:
 		push_warning("Could not save best score. Error code: %s" % error)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if settings_menu_open:
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if game_over:
 				_reset_game()
+			elif not game_started:
+				game_started = true
+				touch_active = false
+				queue_redraw()
 			else:
 				touch_active = true
 				target_position = _screen_to_world(event.position)
 		else:
 			touch_active = false
 	elif event is InputEventScreenDrag:
-		touch_active = true
-		target_position = _screen_to_world(event.position)
+		if game_started and not game_over:
+			touch_active = true
+			target_position = _screen_to_world(event.position)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			if game_over:
 				_reset_game()
+			elif not game_started:
+				game_started = true
+				touch_active = false
+				queue_redraw()
 			else:
 				touch_active = true
 				target_position = _screen_to_world(event.position)
 		else:
 			touch_active = false
-	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	elif event is InputEventMouseMotion and game_started and not game_over and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		target_position = _screen_to_world(event.position)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ESCAPE:
+			var settings_menu := get_node("SettingsMenu")
+			if settings_menu_open:
+				settings_menu._close_menu()
+			else:
+				settings_menu._open_menu()
+		elif event.keycode == KEY_SPACE or event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
+			if game_over:
+				_reset_game()
+			elif not game_started:
+				game_started = true
+				queue_redraw()
 
 func _screen_to_world(screen_position: Vector2) -> Vector2:
 	return get_viewport().get_canvas_transform().affine_inverse() * screen_position
