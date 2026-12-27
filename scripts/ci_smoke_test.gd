@@ -202,7 +202,22 @@ func _run_smoke_test() -> void:
 		return
 	game_root.best_score = original_best_score
 
-	print("SMOKE: movement, absorption and damage checks passed")
+	game_root._reset_game(false)
+	var previous_protoplanets: int = game_root.total_protoplanets
+	game_root.player_mass = 29.9
+	game_root._refresh_player_shape()
+	game_root._spawn_fragment(Vector2(5.0, 0.0), 5.0, 0.2, "crystal")
+	game_root._absorb_fragment(game_root.fragments.size() - 1)
+	if not _expect(game_root.game_over and game_root.expedition_victory, "Reaching protoplanet mass must complete the expedition successfully."):
+		get_tree().quit(1)
+		return
+	game_root._finish_expedition()
+	game_root._sync_hud()
+	if not _expect(game_root.total_protoplanets == previous_protoplanets + 1 and hud_control.expedition_victory, "A successful protoplanet run must persist a lifetime milestone and show the victory screen."):
+		get_tree().quit(1)
+		return
+
+	print("SMOKE: movement, absorption, upgrades, victory and damage checks passed")
 	var original_profile: String = SettingsManager.current_profile
 	var original_settings: Dictionary = SettingsManager.settings.duplicate(true)
 	SettingsManager.set_profile("Low")
