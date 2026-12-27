@@ -218,15 +218,15 @@ func _draw() -> void:
 
 func _draw_title_screen() -> void:
 	var idle_position := player_position
-	player_position = Vector2(WORLD_SIZE.x * 0.5, WORLD_SIZE.y * 0.68)
+	player_position = Vector2(WORLD_SIZE.x * 0.5, WORLD_SIZE.y * 0.64)
 	_draw_player()
 	player_position = idle_position
 	draw_string(ThemeDB.fallback_font, Vector2(0, 190), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 48, Color(0.78, 0.93, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(0, 232), "DEEP SPACE DEFENSE", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 18, Color(0.34, 0.72, 0.95))
 	draw_string(ThemeDB.fallback_font, Vector2(0, 330), "SURVIVE THE ASTEROID FIELD", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 20, Color(0.8, 0.88, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(0, 370), "MOVE: TOUCH & DRAG  •  AUTO FIRE", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 16, Color(0.52, 0.67, 0.84))
-	draw_string(ThemeDB.fallback_font, Vector2(0, 455), "TAP TO START", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 26, Color(0.35, 0.88, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(0, 500), "BEST SCORE  %06d" % best_score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 18, Color(0.66, 0.78, 0.94))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 565), "TAP TO START", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 26, Color(0.35, 0.88, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 610), "BEST SCORE  %06d" % best_score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 18, Color(0.66, 0.78, 0.94))
 
 func _draw_background() -> void:
 	draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color(0.012, 0.018, 0.045))
