@@ -403,8 +403,10 @@ func _draw_planetary_encounter() -> void:
 	draw_circle(planet_position + Vector2(planet_radius * 0.42, planet_radius * 0.22), planet_radius * 0.58, Color(0.012, 0.035, 0.075, 0.72))
 	for i in range(7):
 		var crater_angle := float(i) * TAU / 7.0 + 0.3
-		var crater_pos := planet_position + Vector2.RIGHT.rotated(crater_angle) * randf_range(planet_radius * 0.25, planet_radius * 0.72)
-		draw_arc(crater_pos, randf_range(7.0, 18.0), 0.0, TAU, 18, Color(0.025, 0.055, 0.09, 0.52), 2.0)
+		var crater_distance := planet_radius * (0.25 + float((i * 17) % 48) / 100.0)
+		var crater_radius := 7.0 + float((i * 11) % 12)
+		var crater_pos := planet_position + Vector2.RIGHT.rotated(crater_angle) * crater_distance
+		draw_arc(crater_pos, crater_radius, 0.0, TAU, 18, Color(0.025, 0.055, 0.09, 0.52), 2.0)
 	draw_arc(planet_position, planet_radius + 8.0, -2.4, 1.5, 90, Color(0.35, 0.72, 1.0, 0.65), 3.0)
 	if planet_warning:
 		draw_arc(planet_position, planet_radius + player_radius + 55.0, 0.0, TAU, 64, Color(1.0, 0.47, 0.20, 0.7), 2.5)
