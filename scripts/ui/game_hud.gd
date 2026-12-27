@@ -152,7 +152,6 @@ func _draw_title_screen() -> void:
 	var panel := Rect2((size - Vector2(panel_width, panel_height)) * 0.5, Vector2(panel_width, panel_height))
 	draw_rect(panel, Color(0.012, 0.025, 0.055, 0.86))
 	draw_rect(panel, Color(0.20, 0.55, 0.82, 0.72), false, 2.0)
-	var center_x := size.x * 0.5
 	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 100.0), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_CENTER, size.x, 46, Color(0.78, 0.93, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 142.0), "SURVIVE  •  EXPLORE  •  EVOLVE", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(0.38, 0.76, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(0.0, panel.position.y + 250.0), "YOU ARE THE ASTEROID", HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Color(0.86, 0.92, 1.0))
