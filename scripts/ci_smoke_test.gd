@@ -30,6 +30,18 @@ func _run_smoke_test() -> void:
 	if not _expect(game_root.get_node_or_null("SettingsMenu") != null, "Settings menu node must exist."):
 		get_tree().quit(1)
 		return
+	var hud_canvas := game_root.get_node_or_null("GameHUD") as CanvasLayer
+	var hud_control := game_root.get_node_or_null("GameHUD/ScreenUI") as Control
+	if not _expect(hud_canvas != null and hud_control != null, "HUD must be a Control inside its own CanvasLayer."):
+		get_tree().quit(1)
+		return
+	if not _expect(hud_canvas.layer == 1, "HUD CanvasLayer must be independent from the world canvas."):
+		get_tree().quit(1)
+		return
+	var settings_canvas := game_root.get_node("SettingsMenu") as CanvasLayer
+	if not _expect(settings_canvas.layer > hud_canvas.layer, "Settings menu must render above the HUD."):
+		get_tree().quit(1)
+		return
 	if not _expect(game_root.camera is Camera2D, "World camera must be present."):
 		get_tree().quit(1)
 		return
@@ -40,7 +52,7 @@ func _run_smoke_test() -> void:
 	var start_touch := InputEventScreenTouch.new()
 	start_touch.pressed = true
 	start_touch.position = Vector2(640, 360)
-	game_root._unhandled_input(start_touch)
+	hud_control.call("_handle_screen_touch", start_touch)
 	if not _expect(game_root.game_started, "Touch input must start an expedition."):
 		get_tree().quit(1)
 		return
@@ -52,6 +64,44 @@ func _run_smoke_test() -> void:
 		return
 
 	print("SMOKE: title and input checks passed")
+	var hud_position_before: Vector2 = hud_control.global_position
+	game_root.camera.global_position += Vector2(900.0, -600.0)
+	await get_tree().process_frame
+	if not _expect(hud_control.global_position.is_equal_approx(hud_position_before), "HUD screen position must not change when the world camera moves."):
+		get_tree().quit(1)
+		return
+
+	var joystick_press := InputEventScreenTouch.new()
+	joystick_press.pressed = true
+	joystick_press.index = 11
+	joystick_press.position = Vector2(100.0, 600.0)
+	hud_control.call("_handle_screen_touch", joystick_press)
+	var joystick_drag := InputEventScreenDrag.new()
+	joystick_drag.index = 11
+	joystick_drag.position = Vector2(140.0, 600.0)
+	hud_control.call("_update_joystick", joystick_drag.position)
+	var brake_press := InputEventScreenTouch.new()
+	brake_press.pressed = true
+	brake_press.index = 22
+	brake_press.position = Vector2(1180.0, 600.0)
+	hud_control.call("_handle_screen_touch", brake_press)
+	var joystick_release := InputEventScreenTouch.new()
+	joystick_release.pressed = false
+	joystick_release.index = 11
+	joystick_release.position = joystick_press.position
+	hud_control.call("_handle_screen_touch", joystick_release)
+	if not _expect(game_root.brake_active and game_root.joystick_direction == Vector2.ZERO, "Releasing the joystick finger must not cancel the independent brake finger."):
+		get_tree().quit(1)
+		return
+	var brake_release := InputEventScreenTouch.new()
+	brake_release.pressed = false
+	brake_release.index = 22
+	brake_release.position = brake_press.position
+	hud_control.call("_handle_screen_touch", brake_release)
+	if not _expect(not game_root.brake_active, "Brake must deactivate only when its own touch is released."):
+		get_tree().quit(1)
+		return
+
 	var original_position: Vector2 = game_root.player_position
 	game_root.joystick_direction = Vector2.RIGHT
 	game_root._update_player_movement(0.5)
