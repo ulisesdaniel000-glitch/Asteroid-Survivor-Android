@@ -48,12 +48,23 @@ func _run_smoke_test() -> void:
 
 	var player_texture := load("res://assets/sprites/player_ship.svg") as Texture2D
 	var asteroid_texture := load("res://assets/sprites/asteroid_01.svg") as Texture2D
+	var asteroid_texture_2 := load("res://assets/sprites/asteroid_02.svg") as Texture2D
+	var asteroid_texture_3 := load("res://assets/sprites/asteroid_03.svg") as Texture2D
 	var projectile_texture := load("res://assets/sprites/projectile_blue.svg") as Texture2D
 	var explosion_texture := load("res://assets/sprites/explosion_strip.svg") as Texture2D
 	if not _expect(player_texture != null and player_texture.get_width() == 64 and player_texture.get_height() == 64, "Player sprite must import at 64×64."):
 		quit(1)
 		return
-	if not _expect(asteroid_texture != null and asteroid_texture.get_width() == 64, "Asteroid sprite must import at 64 pixels wide."):
+	if not _expect(asteroid_texture != null and asteroid_texture.get_width() == 64, "Asteroid sprite 1 must import at 64 pixels wide."):
+		quit(1)
+		return
+	if not _expect(asteroid_texture_2 != null and asteroid_texture_2.get_width() == 64, "Asteroid sprite 2 must import at 64 pixels wide."):
+		quit(1)
+		return
+	if not _expect(asteroid_texture_3 != null and asteroid_texture_3.get_width() == 64, "Asteroid sprite 3 must import at 64 pixels wide."):
+		quit(1)
+		return
+	if not _expect(game_root.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Pixel-art textures must use nearest-neighbor filtering."):
 		quit(1)
 		return
 	if not _expect(projectile_texture != null and projectile_texture.get_width() == 12, "Projectile sprite must import at 12 pixels wide."):
