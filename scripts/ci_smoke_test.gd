@@ -1,6 +1,6 @@
 extends Node
 
-## Headless smoke test for project loading, scene wiring and settings safety.
+## Regression tests for the asteroid-led gameplay foundation and settings.
 
 func _ready() -> void:
 	call_deferred("_run_smoke_test")
@@ -18,99 +18,95 @@ func _run_smoke_test() -> void:
 	if not _expect(not game_root.game_started, "Game must open on the title screen."):
 		get_tree().quit(1)
 		return
+	if not _expect(game_root.get_node_or_null("SettingsMenu") != null, "Settings menu node must exist."):
+		get_tree().quit(1)
+		return
+	if not _expect(game_root.camera is Camera2D, "World camera must be present."):
+		get_tree().quit(1)
+		return
+	if not _expect(game_root.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Pixel-art filtering must remain nearest-neighbor."):
+		get_tree().quit(1)
+		return
+
 	var start_touch := InputEventScreenTouch.new()
 	start_touch.pressed = true
 	start_touch.position = Vector2(640, 360)
 	game_root._unhandled_input(start_touch)
-	if not _expect(game_root.game_started, "Touch input must start the game from the title screen."):
+	if not _expect(game_root.game_started, "Touch input must start an expedition."):
 		get_tree().quit(1)
 		return
-	var escape_key := InputEventKey.new()
-	escape_key.pressed = true
-	escape_key.keycode = KEY_ESCAPE
-	game_root._unhandled_input(escape_key)
-	if not _expect(game_root.settings_menu_open, "Escape must open the settings menu."):
+	if not _expect(game_root.fragments.size() >= 14, "Starting an expedition must populate nearby matter."):
 		get_tree().quit(1)
 		return
-	game_root._unhandled_input(escape_key)
-	if not _expect(not game_root.settings_menu_open, "Escape must close the settings menu."):
-		get_tree().quit(1)
-		return
-	if not _expect(game_root.has_method("_reset_game"), "Main scene must expose the game controller."):
-		get_tree().quit(1)
-		return
-	if not _expect(game_root.get_node_or_null("SettingsMenu") != null, "Settings menu node must exist."):
-		get_tree().quit(1)
-		return
-	if not _expect(SettingsManager != null, "SettingsManager autoload must exist."):
+	if not _expect(is_equal_approx(game_root.player_mass, 1.0), "Player must start at base mass."):
 		get_tree().quit(1)
 		return
 
-	var player_texture := load("res://assets/sprites/player_ship.svg") as Texture2D
-	var asteroid_texture := load("res://assets/sprites/asteroid_01.svg") as Texture2D
-	var asteroid_texture_2 := load("res://assets/sprites/asteroid_02.svg") as Texture2D
-	var asteroid_texture_3 := load("res://assets/sprites/asteroid_03.svg") as Texture2D
-	var projectile_texture := load("res://assets/sprites/projectile_blue.svg") as Texture2D
-	var explosion_texture := load("res://assets/sprites/explosion_strip.svg") as Texture2D
-	if not _expect(player_texture != null and player_texture.get_width() == 64 and player_texture.get_height() == 64, "Player sprite must import at 64×64."):
+	var original_position: Vector2 = game_root.player_position
+	game_root.joystick_direction = Vector2.RIGHT
+	game_root._update_player_movement(0.5)
+	if not _expect(game_root.player_velocity.x > 0.0 and game_root.player_position.x > original_position.x, "Inertial movement must accelerate the asteroid."):
 		get_tree().quit(1)
 		return
-	if not _expect(asteroid_texture != null and asteroid_texture.get_width() == 64, "Asteroid sprite 1 must import at 64 pixels wide."):
-		get_tree().quit(1)
-		return
-	if not _expect(asteroid_texture_2 != null and asteroid_texture_2.get_width() == 64, "Asteroid sprite 2 must import at 64 pixels wide."):
-		get_tree().quit(1)
-		return
-	if not _expect(asteroid_texture_3 != null and asteroid_texture_3.get_width() == 64, "Asteroid sprite 3 must import at 64 pixels wide."):
-		get_tree().quit(1)
-		return
-	if not _expect(game_root.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Pixel-art textures must use nearest-neighbor filtering."):
-		get_tree().quit(1)
-		return
-	if not _expect(projectile_texture != null and projectile_texture.get_width() == 12, "Projectile sprite must import at 12 pixels wide."):
-		get_tree().quit(1)
-		return
-	if not _expect(explosion_texture != null and explosion_texture.get_width() == 128 and explosion_texture.get_height() == 32, "Explosion strip must import at 128×32."):
+	if not _expect(game_root.player_velocity.length() <= game_root.BASE_MAX_SPEED + 0.01, "Player speed must respect the configured cap."):
 		get_tree().quit(1)
 		return
 
-	game_root._spawn_asteroid()
-	if not _expect(game_root.asteroids.size() == 1 and game_root.asteroids[0].texture is Texture2D, "Asteroid spawner must assign a sprite texture."):
+	var original_mass: float = game_root.player_mass
+	game_root._spawn_fragment(game_root.player_position + Vector2(5.0, 0.0), 7.0, 0.2, "silicate")
+	var fragment_index := game_root.fragments.size() - 1
+	if not _expect(game_root._can_absorb_fragment(7.0), "Clearly smaller fragments must be absorbable."):
 		get_tree().quit(1)
 		return
-	game_root._spawn_explosion(Vector2(100, 100))
-	if not _expect(game_root.explosions.size() == 1, "Explosion effect must be created."):
+	if not _expect(not game_root._can_absorb_fragment(30.0), "Larger bodies must not be absorbed by a small asteroid."):
 		get_tree().quit(1)
 		return
-	game_root._update_explosions(1.0)
-	if not _expect(game_root.explosions.is_empty(), "Expired explosion effects must be removed."):
+	game_root._absorb_fragment(fragment_index)
+	if not _expect(game_root.player_mass > original_mass and game_root.collected_count == 1, "Absorption must increase mass and collection count."):
 		get_tree().quit(1)
 		return
-	game_root._reset_game()
+	if not _expect(game_root.player_radius > 20.0, "Absorption must increase the player's physical radius."):
+		get_tree().quit(1)
+		return
+
+	var integrity_before: float = game_root.player_integrity
+	game_root._apply_collision_damage({"position": game_root.player_position + Vector2(40.0, 0.0), "radius": 35.0})
+	if not _expect(game_root.player_integrity < integrity_before, "A larger collision must damage structural integrity."):
+		get_tree().quit(1)
+		return
+	if not _expect(game_root.damage_timer > 0.0, "Collision damage must start a cooldown."):
+		get_tree().quit(1)
+		return
+
+	game_root._reset_game(false)
+	if not _expect(is_equal_approx(game_root.player_mass, 1.0) and is_equal_approx(game_root.player_integrity, 100.0), "Restart must restore initial mass and integrity."):
+		get_tree().quit(1)
+		return
+	if not _expect(game_root.fragments.is_empty(), "Title/reset state must clear the previous expedition entities."):
+		get_tree().quit(1)
+		return
 
 	var original_best_score: int = game_root.best_score
 	game_root.best_score = 0
 	game_root.score = 123
 	game_root._record_best_score(false)
-	if not _expect(game_root.best_score == 123, "New best score must be recorded in memory."):
+	if not _expect(game_root.best_score == 123, "Growth record must update in memory."):
 		get_tree().quit(1)
 		return
-	game_root._reset_game()
-	if not _expect(game_root.best_score == 123, "Best score must survive a gameplay reset."):
+	game_root._reset_game(false)
+	if not _expect(game_root.best_score == 123, "Best growth record must survive gameplay reset."):
 		get_tree().quit(1)
 		return
 	game_root.best_score = original_best_score
 
 	var original_profile: String = SettingsManager.current_profile
 	var original_settings: Dictionary = SettingsManager.settings.duplicate(true)
-
 	SettingsManager.set_profile("Low")
 	if not _expect(int(SettingsManager.get_setting("background_stars")) == 35, "Low profile must set 35 stars."):
 		_restore_settings(original_profile, original_settings)
 		get_tree().quit(1)
 		return
-
-	if not _expect(not bool(SettingsManager.get_setting("explosion_effects")), "Low profile must disable animated explosions."):
+	if not _expect(not bool(SettingsManager.get_setting("explosion_effects")), "Low profile must disable optional effects."):
 		_restore_settings(original_profile, original_settings)
 		get_tree().quit(1)
 		return
@@ -121,7 +117,7 @@ func _run_smoke_test() -> void:
 		_restore_settings(original_profile, original_settings)
 		get_tree().quit(1)
 		return
-	if not _expect(int(SettingsManager.get_setting("background_stars")) == low_profile_stars, "Selecting Custom must preserve the current graphics values."):
+	if not _expect(int(SettingsManager.get_setting("background_stars")) == low_profile_stars, "Selecting Custom must preserve current values."):
 		_restore_settings(original_profile, original_settings)
 		get_tree().quit(1)
 		return
@@ -131,13 +127,11 @@ func _run_smoke_test() -> void:
 		_restore_settings(original_profile, original_settings)
 		get_tree().quit(1)
 		return
-
 	SettingsManager.set_setting("fps_limit", 10)
 	if not _expect(int(SettingsManager.get_setting("fps_limit")) == 30, "FPS limit must normalize to 30."):
 		_restore_settings(original_profile, original_settings)
 		get_tree().quit(1)
 		return
-
 	SettingsManager.set_setting("nebula_glow", "invalid")
 	if not _expect(typeof(SettingsManager.get_setting("nebula_glow")) == TYPE_BOOL, "Boolean settings must reject invalid types."):
 		_restore_settings(original_profile, original_settings)
