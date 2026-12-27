@@ -690,7 +690,7 @@ func _apply_upgrade(upgrade_id: String) -> void:
 		"survive":
 			objective_target = 45.0 + float(floori(float(objectives_completed) / 3.0)) * 8.0
 		"orbit":
-			objective_target = 12.0 + float(objectives_completed / 3) * 2.0
+			objective_target = 12.0 + float(floori(float(objectives_completed) / 3.0)) * 2.0
 		_:
 			objective_target = 6.0 + float(mini(floori(float(objectives_completed) / 3.0), 5)) * 2.0
 	awaiting_upgrade = false
@@ -803,7 +803,7 @@ func _sync_hud() -> void:
 	if not is_instance_valid(hud):
 		return
 	hud.call("set_game_state", game_started, game_over, player_mass, _evolution_stage(), collected_count, player_integrity, score, best_score, _objective_title(), objective_progress, objective_target, expedition_victory)
-	hud.call("set_lifetime_stats", total_expeditions, lifetime_absorbed)
+	hud.call("set_lifetime_stats", total_expeditions, lifetime_absorbed, total_protoplanets)
 
 func _on_viewport_resized() -> void:
 	queue_redraw()
