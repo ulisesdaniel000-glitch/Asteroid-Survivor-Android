@@ -8,6 +8,7 @@ signal brake_changed(active: bool)
 signal start_requested
 signal restart_requested
 signal settings_requested
+signal upgrade_selected(upgrade_id: String)
 
 const JOYSTICK_RADIUS := 62.0
 const JOYSTICK_KNOB_RADIUS := 23.0
@@ -32,12 +33,20 @@ var mouse_brake_active := false
 var menu_panel: PanelContainer
 var new_expedition_button: Button
 var settings_button: Button
+var upgrade_panel: PanelContainer
+var upgrade_buttons_container: HBoxContainer
+var lifetime_expeditions := 0
+var lifetime_collected := 0
+var objective_title := "RECOLECTA MATERIA"
+var objective_progress := 0.0
+var objective_target := 6.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	_build_main_menu()
+	_build_upgrade_panel()
 	_update_menu_visibility()
 	queue_redraw()
 
@@ -136,6 +145,81 @@ func _build_main_menu() -> void:
 	footer.add_theme_color_override("font_color", Color(0.35, 0.51, 0.68))
 	layout.add_child(footer)
 
+func _build_upgrade_panel() -> void:
+	upgrade_panel = PanelContainer.new()
+	upgrade_panel.name = "UpgradeSelectionPanel"
+	upgrade_panel.anchor_left = 0.13
+	upgrade_panel.anchor_top = 0.20
+	upgrade_panel.anchor_right = 0.87
+	upgrade_panel.anchor_bottom = 0.80
+	upgrade_panel.visible = false
+	upgrade_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.008, 0.025, 0.058, 0.97)
+	panel_style.border_color = Color(0.20, 0.78, 1.0, 0.92)
+	panel_style.set_border_width_all(2)
+	panel_style.set_corner_radius_all(18)
+	panel_style.content_margin_left = 22.0
+	panel_style.content_margin_right = 22.0
+	panel_style.content_margin_top = 20.0
+	panel_style.content_margin_bottom = 20.0
+	upgrade_panel.add_theme_stylebox_override("panel", panel_style)
+	add_child(upgrade_panel)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 16)
+	upgrade_panel.add_child(layout)
+	var title := Label.new()
+	title.text = "OBJETIVO COMPLETADO"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 25)
+	title.add_theme_color_override("font_color", Color(0.58, 0.88, 1.0))
+	layout.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "SELECCIONA UNA MEJORA PARA CONTINUAR LA EXPEDICION"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 13)
+	subtitle.add_theme_color_override("font_color", Color(0.70, 0.82, 0.94))
+	layout.add_child(subtitle)
+	upgrade_buttons_container = HBoxContainer.new()
+	upgrade_buttons_container.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	upgrade_buttons_container.add_theme_constant_override("separation", 12)
+	layout.add_child(upgrade_buttons_container)
+
+func show_upgrade_offer(choices: Array) -> void:
+	for child in upgrade_buttons_container.get_children():
+		child.queue_free()
+	for choice in choices:
+		var button := Button.new()
+		button.text = str(choice.get("name", "UPGRADE")) + "\n\n" + str(choice.get("description", ""))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size = Vector2(0.0, 150.0)
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.focus_mode = Control.FOCUS_NONE
+		button.add_theme_font_size_override("font_size", 16)
+		button.add_theme_color_override("font_color", Color(0.90, 0.97, 1.0))
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.035, 0.12, 0.21, 0.98)
+		style.border_color = Color(0.18, 0.58, 0.78, 0.9)
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(12)
+		button.add_theme_stylebox_override("normal", style)
+		var hover := style.duplicate() as StyleBoxFlat
+		hover.bg_color = Color(0.055, 0.22, 0.34, 1.0)
+		button.add_theme_stylebox_override("hover", hover)
+		button.pressed.connect(_on_upgrade_button_pressed.bind(str(choice.get("id", ""))))
+		upgrade_buttons_container.add_child(button)
+	upgrade_panel.visible = true
+
+func _on_upgrade_button_pressed(upgrade_id: String) -> void:
+	upgrade_panel.visible = false
+	upgrade_selected.emit(upgrade_id)
+
+func set_lifetime_stats(expeditions: int, absorbed: int) -> void:
+	lifetime_expeditions = expeditions
+	lifetime_collected = absorbed
+
 func _make_menu_button(caption: String, primary: bool) -> Button:
 	var button := Button.new()
 	button.text = caption
@@ -169,7 +253,7 @@ func _update_menu_visibility() -> void:
 	if is_instance_valid(menu_panel):
 		menu_panel.visible = not game_started and not game_over
 
-func set_game_state(started: bool, is_over: bool, mass: float, stage: String, collected: int, integrity: float, current_score: int, record: int) -> void:
+func set_game_state(started: bool, is_over: bool, mass: float, stage: String, collected: int, integrity: float, current_score: int, record: int, objective: String = "RECOLECTA MATERIA", progress: float = 0.0, target: float = 6.0) -> void:
 	game_started = started
 	game_over = is_over
 	player_mass = mass
@@ -178,6 +262,9 @@ func set_game_state(started: bool, is_over: bool, mass: float, stage: String, co
 	player_integrity = clampf(integrity, 0.0, 100.0)
 	score = current_score
 	best_score = record
+	objective_title = objective
+	objective_progress = progress
+	objective_target = maxf(target, 0.01)
 	_update_menu_visibility()
 	if is_instance_valid(menu_panel):
 		var record_label := menu_panel.find_child("RecordLabel", true, false) as Label
@@ -292,6 +379,13 @@ func _draw_hud() -> void:
 	draw_rect(Rect2(38.0, 145.0, 225.0, 7.0), Color(0.12, 0.18, 0.27, 0.95))
 	draw_rect(Rect2(38.0, 145.0, 225.0 * player_integrity / 100.0, 7.0), Color(0.28, 0.82, 0.72, 0.98))
 	draw_string(ThemeDB.fallback_font, Vector2(size.x - 225.0, 43.0), "BEST  %06d" % best_score, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, 17, Color(0.55, 0.70, 0.9))
+	var objective_rect := Rect2(size.x - 365.0, 58.0, 340.0, 74.0)
+	draw_rect(objective_rect, Color(0.008, 0.025, 0.055, 0.76))
+	draw_rect(objective_rect, Color(0.18, 0.55, 0.76, 0.48), false, 1.0)
+	draw_string(ThemeDB.fallback_font, objective_rect.position + Vector2(12.0, 23.0), "OBJETIVO  /  " + objective_title, HORIZONTAL_ALIGNMENT_LEFT, 315.0, 12, Color(0.57, 0.84, 1.0))
+	draw_rect(Rect2(objective_rect.position + Vector2(12.0, 38.0), Vector2(315.0, 8.0)), Color(0.12, 0.20, 0.30, 0.95))
+	draw_rect(Rect2(objective_rect.position + Vector2(12.0, 38.0), Vector2(315.0 * clampf(objective_progress / objective_target, 0.0, 1.0), 8.0)), Color(0.24, 0.78, 0.96, 0.98))
+	draw_string(ThemeDB.fallback_font, objective_rect.position + Vector2(12.0, 64.0), "EXPEDICIONES  %03d     MATERIA  %05d" % [lifetime_expeditions, lifetime_collected], HORIZONTAL_ALIGNMENT_LEFT, 315.0, 10, Color(0.48, 0.63, 0.78))
 
 func _draw_touch_controls() -> void:
 	var joystick_center := joystick_origin if joystick_touch_id != -1 or mouse_joystick_active else Vector2(132.0, size.y - 126.0)
