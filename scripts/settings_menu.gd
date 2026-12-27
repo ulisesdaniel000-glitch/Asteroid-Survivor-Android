@@ -41,9 +41,9 @@ func _build_menu() -> void:
 	var panel := PanelContainer.new()
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.offset_left = -330.0
-	panel.offset_top = -275.0
+	panel.offset_top = -285.0
 	panel.offset_right = 330.0
-	panel.offset_bottom = 275.0
+	panel.offset_bottom = 285.0
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.035, 0.065, 0.12, 0.98)
 	panel_style.border_color = Color(0.18, 0.62, 0.9, 0.9)
@@ -57,7 +57,7 @@ func _build_menu() -> void:
 	overlay.add_child(panel)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 14)
+	layout.add_theme_constant_override("separation", 10)
 	panel.add_child(layout)
 
 	var heading := Label.new()
