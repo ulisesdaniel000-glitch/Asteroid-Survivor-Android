@@ -10,6 +10,7 @@ const DEFAULTS := {
 	"background_stars": 110,
 	"detailed_asteroids": true,
 	"nebula_glow": true,
+	"explosion_effects": true,
 	"fps_limit": 60
 }
 
@@ -18,18 +19,21 @@ const PROFILES := {
 		"background_stars": 35,
 		"detailed_asteroids": false,
 		"nebula_glow": false,
+		"explosion_effects": false,
 		"fps_limit": 30
 	},
 	"Medium": {
 		"background_stars": 65,
 		"detailed_asteroids": true,
 		"nebula_glow": false,
+		"explosion_effects": true,
 		"fps_limit": 60
 	},
 	"High": {
 		"background_stars": 110,
 		"detailed_asteroids": true,
 		"nebula_glow": true,
+		"explosion_effects": true,
 		"fps_limit": 60
 	},
 	"Ultra": {
@@ -100,7 +104,7 @@ func _sanitize_setting(key: String, value: Variant) -> Variant:
 			if typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT:
 				return clampi(int(value), 20, 180)
 			return DEFAULTS[key]
-		"detailed_asteroids", "nebula_glow":
+		"detailed_asteroids", "nebula_glow", "explosion_effects":
 			return value if typeof(value) == TYPE_BOOL else DEFAULTS[key]
 		"fps_limit":
 			if typeof(value) == TYPE_INT or typeof(value) == TYPE_FLOAT:
