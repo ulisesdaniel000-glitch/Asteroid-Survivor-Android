@@ -158,6 +158,8 @@ func _on_profile_selected(index: int) -> void:
 	var names := ["Low", "Medium", "High", "Ultra", "Custom"]
 	if index < 4:
 		SettingsManager.set_profile(names[index])
+	elif index == 4:
+		SettingsManager.set_custom_profile()
 	_refresh_controls()
 
 func _on_stars_changed(value: float) -> void:
