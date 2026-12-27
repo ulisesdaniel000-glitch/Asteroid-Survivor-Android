@@ -124,7 +124,6 @@ func _update_asteroids(delta: float) -> void:
 			lives -= 1
 			if lives <= 0:
 				game_over = true
-		asteroids[i if i < asteroids.size() else 0] = rock if i < asteroids.size() else {}
 			if game_over:
 				break
 		else:
