@@ -1,6 +1,6 @@
 extends Node2D
 
-## Asset-free first playable foundation for Asteroid Survivor.
+## Sprite-backed first playable foundation for Asteroid Survivor.
 ## Designed around a landscape 1280x720 canvas and mobile-friendly input.
 
 const WORLD_SIZE := Vector2(1280.0, 720.0)
@@ -133,7 +133,8 @@ func _update_shots(delta: float) -> void:
 		else:
 			for j in range(asteroids.size() - 1, -1, -1):
 				var rock: Dictionary = asteroids[j]
-				if shot.position.distance_to(rock.position) < rock.radius + 5.0:
+				var hit_radius: float = rock.radius + 5.0
+				if shot.position.distance_squared_to(rock.position) < hit_radius * hit_radius:
 					score += int(100.0 + rock.radius)
 					_spawn_explosion(rock.position)
 					asteroids.remove_at(j)
@@ -168,7 +169,8 @@ func _update_asteroids(delta: float) -> void:
 		if rock.position.y > WORLD_SIZE.y + rock.radius:
 			asteroids.remove_at(i)
 			continue
-		if invulnerability_timer <= 0.0 and rock.position.distance_to(player_position) < rock.radius + 20.0:
+		var player_hit_radius: float = rock.radius + 20.0
+		if invulnerability_timer <= 0.0 and rock.position.distance_squared_to(player_position) < player_hit_radius * player_hit_radius:
 			_spawn_explosion(rock.position)
 			asteroids.remove_at(i)
 			lives -= 1
