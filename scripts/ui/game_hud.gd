@@ -66,7 +66,7 @@ func _build_main_menu() -> void:
 	menu_panel.offset_top = 0.0
 	menu_panel.offset_right = 0.0
 	menu_panel.offset_bottom = 0.0
-	menu_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	menu_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.008, 0.022, 0.052, 0.82)
 	panel_style.border_color = Color(0.18, 0.62, 0.92, 0.72)
@@ -331,18 +331,9 @@ func cancel_controls() -> void:
 	queue_redraw()
 
 func _gui_input(event: InputEvent) -> void:
-	# Android fallback: if the menu's child controls fail to receive a touch
-	# because of viewport scaling, any unclaimed tap starts the expedition.
-	# Actual buttons remain interactive and consume their own input first.
+	# El menu debe iniciar la partida exclusivamente desde su boton.
+	# Nunca convertir un toque cualquiera de la pantalla en "Nueva expedicion".
 	if not game_started and not game_over:
-		if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
-			start_requested.emit()
-			accept_event()
-		elif event is InputEventMouseButton:
-			var menu_click := event as InputEventMouseButton
-			if menu_click.button_index == MOUSE_BUTTON_LEFT and menu_click.pressed:
-				start_requested.emit()
-				accept_event()
 		return
 	if event is InputEventScreenTouch:
 		_handle_screen_touch(event as InputEventScreenTouch)
