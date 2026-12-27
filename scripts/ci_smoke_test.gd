@@ -72,6 +72,17 @@ func _run_smoke_test() -> void:
 	if not _expect(game_root.fragments.size() >= 14, "Starting an expedition must populate nearby matter."):
 		get_tree().quit(1)
 		return
+	if not _expect(hud_control.pause_button.visible, "The in-run pause control must appear after starting."):
+		get_tree().quit(1)
+		return
+	hud_control.pause_button.pressed.emit()
+	if not _expect(game_root.settings_menu_open, "The pause control must open the settings/pause overlay."):
+		get_tree().quit(1)
+		return
+	game_root.get_node("SettingsMenu").call("_close_menu")
+	if not _expect(not game_root.settings_menu_open, "Closing the pause overlay must resume the expedition."):
+		get_tree().quit(1)
+		return
 	if not _expect(is_equal_approx(game_root.player_mass, 1.0), "Player must start at base mass."):
 		get_tree().quit(1)
 		return
