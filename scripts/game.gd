@@ -286,14 +286,16 @@ func _draw_background() -> void:
 func _draw_title_screen() -> void:
 	var title_rock_position := player_position + Vector2(0.0, 105.0)
 	_draw_rock(title_rock_position, player_radius, elapsed * 0.12, "silicate", player_shape, player_outline, true)
-	var left := player_position.x - WORLD_SIZE.x * 0.5
-	var top := player_position.y - WORLD_SIZE.y * 0.5
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 178.0), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 48, Color(0.78, 0.93, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 220.0), "SURVIVE  •  EXPLORE  •  EVOLVE", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 19, Color(0.38, 0.76, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 360.0), "YOU ARE THE ASTEROID", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 23, Color(0.82, 0.9, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 397.0), "ABSORB SMALLER FRAGMENTS TO GROW", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 16, Color(0.55, 0.69, 0.86))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 570.0), "TAP TO BEGIN EXPEDITION", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 25, Color(0.35, 0.88, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 612.0), "BEST GROWTH  %06d" % best_score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 17, Color(0.66, 0.78, 0.94))
+	var screen_origin := _screen_to_world(Vector2.ZERO)
+	var viewport_size := get_viewport_rect().size
+	var left := screen_origin.x
+	var top := screen_origin.y
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 178.0), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 48, Color(0.78, 0.93, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 220.0), "SURVIVE  •  EXPLORE  •  EVOLVE", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 19, Color(0.38, 0.76, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 360.0), "YOU ARE THE ASTEROID", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 23, Color(0.82, 0.9, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 397.0), "ABSORB SMALLER FRAGMENTS TO GROW", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 16, Color(0.55, 0.69, 0.86))
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 570.0), "TAP TO BEGIN EXPEDITION", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 25, Color(0.35, 0.88, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 612.0), "BEST GROWTH  %06d" % best_score, HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 17, Color(0.66, 0.78, 0.94))
 
 func _draw_rock(position: Vector2, radius: float, rotation: float, material: String, shape: PackedVector2Array, outline: PackedVector2Array, is_player: bool) -> void:
 	draw_set_transform(position, rotation, Vector2.ONE)
@@ -339,16 +341,18 @@ func _draw_absorption_effects() -> void:
 		draw_arc(effect.position, radius, 0.0, TAU, 24, Color(color.r, color.g, color.b, 1.0 - progress), 2.0)
 
 func _draw_hud() -> void:
-	var left := player_position.x - WORLD_SIZE.x * 0.5
-	var top := player_position.y - WORLD_SIZE.y * 0.5
+	var screen_origin := _screen_to_world(Vector2.ZERO)
+	var viewport_size := get_viewport_rect().size
+	var left := screen_origin.x
+	var top := screen_origin.y
 	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + 42.0), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(0.72, 0.86, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + 75.0), "MASS  %.2f" % player_mass, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(0.95, 0.98, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + 103.0), _evolution_stage(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.43, 0.75, 0.98))
 	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + 137.0), "MATTER  %03d" % collected_count, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.68, 0.78, 0.92))
 	draw_rect(Rect2(left + 34.0, top + 151.0, 190.0, 8.0), Color(0.12, 0.18, 0.27, 0.9))
 	draw_rect(Rect2(left + 34.0, top + 151.0, 190.0 * player_integrity / 100.0, 8.0), Color(0.28, 0.82, 0.72, 0.95))
-	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + WORLD_SIZE.y - 26.0), "STEER: LEFT STICK  •  BRAKE: RIGHT BUTTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.55, 0.68, 0.82, 0.9))
-	draw_string(ThemeDB.fallback_font, Vector2(left + WORLD_SIZE.x - 225.0, top + 42.0), "BEST  %06d" % best_score, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, 17, Color(0.55, 0.7, 0.9))
+	draw_string(ThemeDB.fallback_font, Vector2(left + 34.0, top + viewport_size.y - 26.0), "STEER: LEFT STICK  •  BRAKE: RIGHT BUTTON", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.55, 0.68, 0.82, 0.9))
+	draw_string(ThemeDB.fallback_font, Vector2(left + viewport_size.x - 225.0, top + 42.0), "BEST  %06d" % best_score, HORIZONTAL_ALIGNMENT_RIGHT, 190.0, 17, Color(0.55, 0.7, 0.9))
 
 func _draw_touch_controls() -> void:
 	var viewport_size := get_viewport_rect().size
@@ -365,13 +369,15 @@ func _draw_touch_controls() -> void:
 	draw_string(ThemeDB.fallback_font, brake_world + Vector2(-22.0, 6.0), "BRAKE", HORIZONTAL_ALIGNMENT_LEFT, 60.0, 13, Color(0.85, 0.93, 1.0, 0.85))
 
 func _draw_game_over() -> void:
-	var left := player_position.x - WORLD_SIZE.x * 0.5
-	var top := player_position.y - WORLD_SIZE.y * 0.5
-	draw_rect(Rect2(player_position - WORLD_SIZE * 0.5, WORLD_SIZE), Color(0.008, 0.014, 0.035, 0.82))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 300.0), "ASTEROID SHATTERED", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 39, Color(0.88, 0.95, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 355.0), "GROWTH SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 22, Color(0.35, 0.82, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 395.0), "MATTER ABSORBED  %d" % collected_count, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 18, Color(0.65, 0.78, 0.95))
-	draw_string(ThemeDB.fallback_font, Vector2(left, top + 465.0), "TAP TO RESTART", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 20, Color(1.0, 1.0, 1.0))
+	var screen_origin := _screen_to_world(Vector2.ZERO)
+	var viewport_size := get_viewport_rect().size
+	var left := screen_origin.x
+	var top := screen_origin.y
+	draw_rect(Rect2(screen_origin, viewport_size), Color(0.008, 0.014, 0.035, 0.82))
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 300.0), "ASTEROID SHATTERED", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 39, Color(0.88, 0.95, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 355.0), "GROWTH SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 22, Color(0.35, 0.82, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 395.0), "MATTER ABSORBED  %d" % collected_count, HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 18, Color(0.65, 0.78, 0.95))
+	draw_string(ThemeDB.fallback_font, Vector2(left, top + 465.0), "TAP TO RESTART", HORIZONTAL_ALIGNMENT_CENTER, viewport_size.x, 20, Color(1.0, 1.0, 1.0))
 
 func _evolution_stage() -> String:
 	if player_mass < 2.5:
