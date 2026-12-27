@@ -8,6 +8,7 @@ var stars_slider: HSlider
 var stars_value_label: Label
 var asteroid_check: CheckBox
 var nebula_check: CheckBox
+var explosion_check: CheckBox
 var fps_option: OptionButton
 
 func _ready() -> void:
@@ -111,6 +112,11 @@ func _build_menu() -> void:
 	nebula_check.toggled.connect(func(value: bool): SettingsManager.set_setting("nebula_glow", value))
 	layout.add_child(nebula_check)
 
+	explosion_check = CheckBox.new()
+	explosion_check.text = "Animated explosion effects"
+	explosion_check.toggled.connect(func(value: bool): SettingsManager.set_setting("explosion_effects", value))
+	layout.add_child(explosion_check)
+
 	_add_separator(layout)
 	_add_label(layout, "FRAME RATE LIMIT")
 	fps_option = OptionButton.new()
@@ -171,4 +177,5 @@ func _refresh_controls() -> void:
 	stars_value_label.text = str(int(SettingsManager.get_setting("background_stars", 110)))
 	asteroid_check.set_pressed_no_signal(bool(SettingsManager.get_setting("detailed_asteroids", true)))
 	nebula_check.set_pressed_no_signal(bool(SettingsManager.get_setting("nebula_glow", true)))
+	explosion_check.set_pressed_no_signal(bool(SettingsManager.get_setting("explosion_effects", true)))
 	fps_option.select(0 if int(SettingsManager.get_setting("fps_limit", 60)) == 30 else 1)
