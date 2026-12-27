@@ -63,6 +63,13 @@ func set_profile(profile_name: String) -> void:
 	save_settings()
 	settings_changed.emit()
 
+func set_custom_profile() -> void:
+	# Keep the current values and only mark them as user-customized.
+	current_profile = "Custom"
+	_apply_runtime_settings()
+	save_settings()
+	settings_changed.emit()
+
 func set_setting(key: String, value: Variant) -> void:
 	if not DEFAULTS.has(key):
 		return
