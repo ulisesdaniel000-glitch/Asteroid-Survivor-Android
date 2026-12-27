@@ -27,6 +27,7 @@ var shots: Array[Dictionary] = []
 var explosions: Array[Dictionary] = []
 var stars: Array[Vector3] = []
 var score := 0
+var best_score := 0
 var lives := 3
 var elapsed := 0.0
 var shot_timer := 0.0
@@ -42,6 +43,7 @@ func _ready() -> void:
 	get_node("SettingsMenu").menu_visibility_changed.connect(_on_settings_menu_visibility_changed)
 	SettingsManager.settings_changed.connect(_on_graphics_settings_changed)
 	_sync_graphics_settings()
+	_load_best_score()
 	_reset_game()
 
 func _reset_game() -> void:
@@ -177,6 +179,7 @@ func _update_asteroids(delta: float) -> void:
 			invulnerability_timer = PLAYER_HIT_INVULNERABILITY
 			if lives <= 0:
 				game_over = true
+				_record_best_score()
 			if game_over:
 				break
 		else:
@@ -249,14 +252,33 @@ func _draw_shots() -> void:
 func _draw_hud() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(38, 52), "ASTEROID SURVIVOR", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color(0.72, 0.86, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(38, 88), "SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color(0.95, 0.98, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(38, 116), "BEST    %06d" % best_score, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.45, 0.68, 0.9))
 	draw_string(ThemeDB.fallback_font, Vector2(WORLD_SIZE.x - 155, 52), "HULL  " + "◆ ".repeat(lives), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.35, 0.85, 1.0))
 	draw_string(ThemeDB.fallback_font, Vector2(38, WORLD_SIZE.y - 22), "DRAG TO PILOT  •  AUTO FIRE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.42, 0.56, 0.75, 0.8))
 
 func _draw_game_over() -> void:
 	draw_rect(Rect2(Vector2.ZERO, WORLD_SIZE), Color(0.01, 0.015, 0.04, 0.78))
-	draw_string(ThemeDB.fallback_font, Vector2(0, 310), "SHIP DESTROYED", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 42, Color(0.85, 0.94, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(0, 365), "FINAL SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 23, Color(0.35, 0.82, 1.0))
-	draw_string(ThemeDB.fallback_font, Vector2(0, 435), "TAP TO RESTART", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 20, Color(1.0, 1.0, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 300), "SHIP DESTROYED", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 42, Color(0.85, 0.94, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 355), "FINAL SCORE  %06d" % score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 23, Color(0.35, 0.82, 1.0))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 395), "BEST SCORE   %06d" % best_score, HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 19, Color(0.65, 0.78, 0.95))
+	draw_string(ThemeDB.fallback_font, Vector2(0, 465), "TAP TO RESTART", HORIZONTAL_ALIGNMENT_CENTER, WORLD_SIZE.x, 20, Color(1.0, 1.0, 1.0))
+
+func _load_best_score() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://progression.cfg") == OK:
+		best_score = maxi(0, int(config.get_value("progression", "best_score", 0)))
+
+func _record_best_score(persist: bool = true) -> void:
+	if score <= best_score:
+		return
+	best_score = score
+	if not persist:
+		return
+	var config := ConfigFile.new()
+	config.set_value("progression", "best_score", best_score)
+	var error := config.save("user://progression.cfg")
+	if error != OK:
+		push_warning("Could not save best score. Error code: %s" % error)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
