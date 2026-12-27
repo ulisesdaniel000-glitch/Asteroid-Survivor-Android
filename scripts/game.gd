@@ -6,6 +6,7 @@ extends Node2D
 const WORLD_SIZE := Vector2(1280.0, 720.0)
 const PLAYER_SPEED := 430.0
 const SHOT_INTERVAL := 0.34
+const PLAYER_HIT_INVULNERABILITY := 1.0
 const ASTEROID_MIN_SPEED := 75.0
 const ASTEROID_MAX_SPEED := 155.0
 
@@ -19,6 +20,7 @@ var lives := 3
 var elapsed := 0.0
 var shot_timer := 0.0
 var spawn_timer := 0.0
+var invulnerability_timer := 0.0
 var game_over := false
 var touch_active := false
 
@@ -38,15 +40,17 @@ func _reset_game() -> void:
 	elapsed = 0.0
 	shot_timer = 0.0
 	spawn_timer = 0.7
+	invulnerability_timer = 0.0
+	touch_active = false
 	game_over = false
 	queue_redraw()
 
 func _process(delta: float) -> void:
 	if game_over:
-		queue_redraw()
 		return
 
 	elapsed += delta
+	invulnerability_timer = maxf(0.0, invulnerability_timer - delta)
 	var direction := Vector2.ZERO
 	if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A):
 		direction.x -= 1.0
@@ -119,9 +123,10 @@ func _update_asteroids(delta: float) -> void:
 		if rock.position.y > WORLD_SIZE.y + rock.radius:
 			asteroids.remove_at(i)
 			continue
-		if rock.position.distance_to(player_position) < rock.radius + 20.0:
+		if invulnerability_timer <= 0.0 and rock.position.distance_to(player_position) < rock.radius + 20.0:
 			asteroids.remove_at(i)
 			lives -= 1
+			invulnerability_timer = PLAYER_HIT_INVULNERABILITY
 			if lives <= 0:
 				game_over = true
 			if game_over:
@@ -157,6 +162,9 @@ func _draw_background() -> void:
 	draw_circle(Vector2(640, 760), 420, Color(0.08, 0.12, 0.34, 0.12))
 
 func _draw_player() -> void:
+	# Brief blinking feedback while the ship is protected after a hit.
+	if invulnerability_timer > 0.0 and fposmod(elapsed * 12.0, 2.0) < 1.0:
+		return
 	var ship := PackedVector2Array([
 		player_position + Vector2(0, -27),
 		player_position + Vector2(21, 20),
@@ -212,12 +220,15 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		touch_active = true
 		target_position = _screen_to_world(event.position)
-	elif event is InputEventMouseButton and event.pressed:
-		if game_over:
-			_reset_game()
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			if game_over:
+				_reset_game()
+			else:
+				touch_active = true
+				target_position = _screen_to_world(event.position)
 		else:
-			touch_active = true
-			target_position = _screen_to_world(event.position)
+			touch_active = false
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		target_position = _screen_to_world(event.position)
 
