@@ -252,8 +252,12 @@ func show_upgrade_offer(choices: Array) -> void:
 	upgrade_panel.visible = true
 
 func _on_upgrade_button_pressed(upgrade_id: String) -> void:
-	upgrade_panel.visible = false
+	hide_upgrade_offer()
 	upgrade_selected.emit(upgrade_id)
+
+func hide_upgrade_offer() -> void:
+	if is_instance_valid(upgrade_panel):
+		upgrade_panel.visible = false
 
 func set_lifetime_stats(expeditions: int, absorbed: int, protoplanets: int = 0) -> void:
 	lifetime_expeditions = expeditions
