@@ -25,6 +25,37 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 
+	var player_texture := load("res://assets/sprites/player_ship.svg") as Texture2D
+	var asteroid_texture := load("res://assets/sprites/asteroid_01.svg") as Texture2D
+	var projectile_texture := load("res://assets/sprites/projectile_blue.svg") as Texture2D
+	var explosion_texture := load("res://assets/sprites/explosion_strip.svg") as Texture2D
+	if not _expect(player_texture != null and player_texture.get_width() == 64 and player_texture.get_height() == 64, "Player sprite must import at 64×64."):
+		quit(1)
+		return
+	if not _expect(asteroid_texture != null and asteroid_texture.get_width() == 64, "Asteroid sprite must import at 64 pixels wide."):
+		quit(1)
+		return
+	if not _expect(projectile_texture != null and projectile_texture.get_width() == 12, "Projectile sprite must import at 12 pixels wide."):
+		quit(1)
+		return
+	if not _expect(explosion_texture != null and explosion_texture.get_width() == 128 and explosion_texture.get_height() == 32, "Explosion strip must import at 128×32."):
+		quit(1)
+		return
+
+	game_root._spawn_asteroid()
+	if not _expect(game_root.asteroids.size() == 1 and game_root.asteroids[0].texture is Texture2D, "Asteroid spawner must assign a sprite texture."):
+		quit(1)
+		return
+	game_root._spawn_explosion(Vector2(100, 100))
+	if not _expect(game_root.explosions.size() == 1, "Explosion effect must be created."):
+		quit(1)
+		return
+	game_root._update_explosions(1.0)
+	if not _expect(game_root.explosions.is_empty(), "Expired explosion effects must be removed."):
+		quit(1)
+		return
+	game_root._reset_game()
+
 	var original_profile: String = SettingsManager.current_profile
 	var original_settings: Dictionary = SettingsManager.settings.duplicate(true)
 
