@@ -40,6 +40,7 @@ const PROFILES := {
 		"background_stars": 160,
 		"detailed_asteroids": true,
 		"nebula_glow": true,
+		"explosion_effects": true,
 		"fps_limit": 60
 	}
 }
