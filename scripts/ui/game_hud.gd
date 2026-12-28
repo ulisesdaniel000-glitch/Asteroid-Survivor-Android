@@ -60,10 +60,10 @@ func _build_main_menu() -> void:
 	menu_panel.name = "MainMenuPanel"
 	# Panel centrado en ambos ejes: conserva el tamaño relativo y deja
 	# el mismo margen a izquierda/derecha y arriba/abajo.
-	menu_panel.anchor_left = 0.2775
-	menu_panel.anchor_top = 0.105
-	menu_panel.anchor_right = 0.7225
-	menu_panel.anchor_bottom = 0.895
+	menu_panel.anchor_left = 0.18
+	menu_panel.anchor_top = 0.045
+	menu_panel.anchor_right = 0.82
+	menu_panel.anchor_bottom = 0.955
 	menu_panel.offset_left = 0.0
 	menu_panel.offset_top = 0.0
 	menu_panel.offset_right = 0.0
@@ -75,22 +75,22 @@ func _build_main_menu() -> void:
 	panel_style.border_color = Color(0.18, 0.62, 0.92, 0.72)
 	panel_style.set_border_width_all(1)
 	panel_style.set_corner_radius_all(18)
-	panel_style.content_margin_left = 28.0
-	panel_style.content_margin_right = 28.0
-	panel_style.content_margin_top = 24.0
-	panel_style.content_margin_bottom = 24.0
+	panel_style.content_margin_left = 20.0
+	panel_style.content_margin_right = 20.0
+	panel_style.content_margin_top = 14.0
+	panel_style.content_margin_bottom = 14.0
 	menu_panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(menu_panel)
 
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 4)
-	margin.add_theme_constant_override("margin_right", 4)
-	margin.add_theme_constant_override("margin_top", 2)
-	margin.add_theme_constant_override("margin_bottom", 2)
+	margin.add_theme_constant_override("margin_left", 2)
+	margin.add_theme_constant_override("margin_right", 2)
+	margin.add_theme_constant_override("margin_top", 0)
+	margin.add_theme_constant_override("margin_bottom", 0)
 	menu_panel.add_child(margin)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 12)
+	layout.add_theme_constant_override("separation", 6)
 	margin.add_child(layout)
 
 	var eyebrow := Label.new()
@@ -102,14 +102,15 @@ func _build_main_menu() -> void:
 	var emblem := TextureRect.new()
 	emblem.name = "AsteroidEmblem"
 	emblem.texture = load("res://assets/ui/asteroid_emblem.svg")
-	emblem.custom_minimum_size = Vector2(0.0, 84.0)
+	emblem.custom_minimum_size = Vector2(0.0, 58.0)
 	emblem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	layout.add_child(emblem)
 
 	var title := Label.new()
-	title.text = "ASTEROID\nSURVIVOR"
-	title.add_theme_font_size_override("font_size", 38)
+	title.text = "ASTEROID SURVIVOR"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 30)
 	title.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0))
 	title.add_theme_color_override("font_shadow_color", Color(0.08, 0.48, 0.82, 0.55))
 	title.add_theme_constant_override("shadow_offset_x", 1)
@@ -118,25 +119,28 @@ func _build_main_menu() -> void:
 
 	var subtitle := Label.new()
 	subtitle.text = "SURVIVE  •  EXPLORE  •  EVOLVE"
-	subtitle.add_theme_font_size_override("font_size", 14)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 12)
 	subtitle.add_theme_color_override("font_color", Color(0.38, 0.82, 1.0))
 	layout.add_child(subtitle)
 
 	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 10.0
+	spacer.custom_minimum_size.y = 2.0
 	layout.add_child(spacer)
 
 	var description := Label.new()
-	description.text = "Un fragmento. Un universo hostil.\nTu viaje para convertirte en un mundo comienza aqui."
+	description.text = "Un fragmento. Un universo hostil. Tu viaje para convertirte en un mundo comienza aqui."
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	description.add_theme_font_size_override("font_size", 15)
+	description.add_theme_font_size_override("font_size", 13)
 	description.add_theme_color_override("font_color", Color(0.68, 0.79, 0.91))
 	layout.add_child(description)
 
 	var record_label := Label.new()
 	record_label.name = "RecordLabel"
 	record_label.text = "BEST GROWTH  000000"
-	record_label.add_theme_font_size_override("font_size", 13)
+	record_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	record_label.add_theme_font_size_override("font_size", 12)
 	record_label.add_theme_color_override("font_color", Color(0.55, 0.72, 0.9))
 	layout.add_child(record_label)
 
@@ -157,7 +161,7 @@ func _build_main_menu() -> void:
 	var footer := Label.new()
 	footer.text = "ANDROID  •  OFFLINE EXPEDITION"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer.add_theme_font_size_override("font_size", 10)
+	footer.add_theme_font_size_override("font_size", 9)
 	footer.add_theme_color_override("font_color", Color(0.35, 0.51, 0.68))
 	layout.add_child(footer)
 
